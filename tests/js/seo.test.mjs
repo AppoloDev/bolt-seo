@@ -61,7 +61,7 @@ async function mount({
     });
     document.querySelector('[name="fields[seo]"]').value = JSON.stringify(storedSeo);
     for (const key of Object.keys(EMPTY_SEO)) {
-        document.querySelector(`#seofields-${key}`).value = storedSeo[key];
+        document.querySelector(`#seofields-${key}`).value = storedSeo[key] ?? '';
     }
     document.querySelector('[name="fields[title]"]').value = titleValue;
     document.querySelector('[name="fields[body]"]').value = descriptionValue;
@@ -111,6 +111,16 @@ test('shows the stored SEO title and description instead of the base values', as
     assert.equal(page.preview.title(), 'SEO title | Site');
     assert.equal(page.preview.description(), 'SEO description');
 });
+
+// An import or an API write can store SEO data without every key, or with null.
+for (const missing of [undefined, null]) {
+    test(`shows the base title and description when the stored ones are ${missing}`, async () => {
+        const page = await mount({ seo: { title: missing, description: missing } });
+
+        assert.equal(page.preview.title(), 'Base title | Site');
+        assert.equal(page.preview.description(), 'Base description');
+    });
+}
 
 // --- SEO inputs ------------------------------------------------------------------
 

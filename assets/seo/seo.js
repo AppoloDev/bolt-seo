@@ -41,10 +41,10 @@ class SeoSnippet {
 
     init() {
         const defaultsData = Object.assign({}, this.defaultsData);
-        if(this.seoData.title !== '') {
+        if(this.seoData.title) {
             defaultsData.title = this.seoData.title;
         }
-        if(this.seoData.description !== '') {
+        if(this.seoData.description) {
             defaultsData.description = this.seoData.description;
         }
         this.targetElements.title.textContent = defaultsData.title + this.titlePostfix;
