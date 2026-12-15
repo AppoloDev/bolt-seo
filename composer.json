@@ -7,6 +7,11 @@
         {
             "name": "AppoloDev",
             "email": "contact@appolo.fr"
+        },
+        {
+            "name": "Tomáš Vondráček",
+            "homepage": "https://github.com/Vondry",
+            "role": "Developer"
         }
     ],
     "require": {
