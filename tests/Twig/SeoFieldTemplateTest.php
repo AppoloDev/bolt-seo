@@ -32,7 +32,10 @@ class SeoFieldTemplateTest extends TestCase
         ]);
     }
 
-    private function createTwig(): Environment
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function createTwig(array $config = []): Environment
     {
         $twig = new Environment(new ChainLoader([
             new FilesystemLoader(\dirname(__DIR__, 2) . '/templates'),
@@ -45,7 +48,7 @@ class SeoFieldTemplateTest extends TestCase
         $twig->addFilter(new TwigFilter('json_decode', static fn (string $json): mixed => json_decode($json, true)));
         $twig->addTest(new TwigTest('json', static fn (): bool => true));
         $twig->addFunction(new TwigFunction('__', static fn (string $text): string => $text));
-        $twig->addFunction(new TwigFunction('seoGetConfig', static fn (): array => []));
+        $twig->addFunction(new TwigFunction('seoGetConfig', static fn (): array => $config));
         $twig->addFunction(new TwigFunction('seoFieldDefinition', static fn (): null => null));
         $twig->addFunction(new TwigFunction('seoFieldValue', static fn (): string => ''));
         $twig->addFunction(new TwigFunction(
@@ -88,5 +91,25 @@ class SeoFieldTemplateTest extends TestCase
             'data-base-url="record_locale?contentTypeSlug=page&amp;slugOrId=REPLACE&amp;_locale=nl"',
             $html
         );
+    }
+
+    /**
+     * A label must point to the id of its input. Otherwise clicking it doesn't
+     * focus the input, and a screen reader doesn't announce the input's name.
+     */
+    public function testEveryInputHasALabel(): void
+    {
+        $html = $this->createTwig(['keywords_length' => 255])->load('seo.html.twig')->renderBlock('field', [
+            'name' => 'fields[seo]',
+            'id' => 'field-seo',
+            'value' => '',
+            'record' => ['definition' => ['singular_slug' => 'page', 'record_route' => 'record']],
+        ]);
+
+        preg_match_all('/id="(seofields-\w+)"/', $html, $inputs);
+        preg_match_all('/<label for="(seofields-\w+)"/', $html, $labels);
+
+        self::assertCount(6, $inputs[1]);
+        self::assertSame($inputs[1], $labels[1]);
     }
 }
