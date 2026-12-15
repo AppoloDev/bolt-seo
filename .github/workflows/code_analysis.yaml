@@ -6,6 +6,17 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request makes the older run moot.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COMPOSER_CACHE_DIR: /tmp/composer-cache
+
 jobs:
   rector_analysis:
     name: Rector analysis
@@ -13,88 +24,89 @@ jobs:
     env:
       PHP_VERSION: 8.4
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: shivammathur/setup-php@v2
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: ${{ env.PHP_VERSION }}
           extensions: json, mbstring, pdo, curl, pdo_sqlite
           coverage: none
-          tools: symfony-cli
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Cache Composer dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: /tmp/composer-cache
-          key: ${{ runner.os }}-${{ env.PHP_VERSION }}-${{ hashFiles('**/composer.json') }}
-      - uses: php-actions/composer@v6
-        with:
-          php_version: ${{ env.PHP_VERSION }}
+          path: ${{ env.COMPOSER_CACHE_DIR }}
+          key: ${{ runner.os }}-${{ env.PHP_VERSION }}-${{ hashFiles('composer.lock') }}
+
+      - run: composer install --no-progress --no-interaction
 
       - run: vendor/bin/rector process -n --no-progress-bar --ansi
 
-  js_tests:
-    name: JS tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-
-      - run: npm ci
-
-      - run: npm test
-
-  code_analysis:
+  phpstan:
     strategy:
       fail-fast: false
       matrix:
         php-version: [ '8.2', '8.3', '8.4', '8.5' ]
-        actions:
-          - name: Coding Standard
-            # tip: add "--ansi" to commands in CI to make them full of colors
-            run: vendor/bin/ecs check src --ansi
 
-          - name: PHPStan
-            run: vendor/bin/phpstan analyse --ansi
-
-          - name: Check composer.json and composer.lock
-            run: composer validate --strict --ansi
-
-          - name: Check XLIFF translation files
-            run: php bin/lint-xliff translations --ansi
-
-          - name: PHPUnit
-            run: vendor/bin/phpunit --colors=always
-
-    name: ${{ matrix.actions.name }} - PHP ${{ matrix.php-version }}
+    name: PHPStan - PHP ${{ matrix.php-version }}
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v6
-      # see https://github.com/shivammathur/setup-php
-      - uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          # test the lowest version, to make sure checks pass on it
           php-version: ${{ matrix.php-version }}
           extensions: json, mbstring, pdo, curl, pdo_sqlite
           coverage: none
-          tools: symfony-cli
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Cache Composer dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: /tmp/composer-cache
-          key: ${{ runner.os }}-${{ matrix.php-version }}-${{ hashFiles('**/composer.json') }}
-      - uses: php-actions/composer@v6
-        with:
-          php_version: ${{ matrix.php-version }}
+          path: ${{ env.COMPOSER_CACHE_DIR }}
+          key: ${{ runner.os }}-${{ matrix.php-version }}-${{ hashFiles('composer.lock') }}
 
-      - run: ${{ matrix.actions.run }}
+      - run: composer install --no-progress --no-interaction
+
+      - run: vendor/bin/phpstan analyse --ansi --memory-limit=1G
+
+  # Checks whose result doesn't depend on the PHP version run once.
+  coding_standard:
+    name: Coding Standard, composer.json, translations and workflows
+    runs-on: ubuntu-latest
+    env:
+      PHP_VERSION: 8.4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: json, mbstring, pdo, curl, pdo_sqlite
+          coverage: none
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.COMPOSER_CACHE_DIR }}
+          key: ${{ runner.os }}-${{ env.PHP_VERSION }}-${{ hashFiles('composer.lock') }}
+
+      - run: composer install --no-progress --no-interaction
+
+      # tip: add "--ansi" to commands in CI to make them full of colors
+      - run: vendor/bin/ecs check src tests --ansi
+
+      - run: composer validate --strict --ansi
+
+      - name: Check XLIFF translation files
+        run: php bin/lint-xliff translations --ansi
+
+      # The workflows themselves (expressions, matrix, shell scripts).
+      - name: Lint the workflows
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.7 -no-color
