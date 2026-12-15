@@ -183,6 +183,7 @@
                 id="seofields-robots"
                 class="form-control"
             >
+                <option value=""></option>
                 {% for option in ['index, follow', 'noindex, follow', 'index, nofollow', 'noindex, nofollow', 'noodp' ] %}
                     <option value="{{ option }}" {% if seovalues.robots is defined and seovalues.robots == option %}selected{% endif %}>
                         {{ option }}
@@ -195,6 +196,7 @@
         <div id="field-{{ name }}-robots_postfix" class="form--helper">
             <p>
                 {{ __('Use this to set the <tt>&lt;meta name="robots"&gt;</tt>') }}.
+                {{ __("Leave blank for the default") }}.
                 {{ __("Use with caution, and only if you know what you're doing") }}.
             </p>
         </div>

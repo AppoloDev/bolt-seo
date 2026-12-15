@@ -70,6 +70,22 @@ class SeoFieldTemplateTest extends TestCase
         self::assertSame(['title', 'description', 'keywords', 'robots', 'canonical', 'og'], $matches[1]);
     }
 
+    /**
+     * A browser shows the first option when none is selected, so a record without
+     * its own robots value must not look like it is set to `index, follow`: the
+     * site default applies, and that can be `noindex`.
+     */
+    public function testRobotsIsBlankWhenTheRecordUsesTheDefault(): void
+    {
+        $html = $this->createTwig()->load('seo.html.twig')->renderBlock('seo_robots', [
+            'name' => 'fields[seo]',
+            'seovalues' => ['robots' => ''],
+        ]);
+
+        self::assertMatchesRegularExpression('~<select[^>]*>\s*<option value=""~', $html);
+        self::assertStringNotContainsString('selected', $html);
+    }
+
     public function testSnippetUrlUsesTheContentTypeRecordRoute(): void
     {
         $html = $this->renderSnippet('content_seo', 'en');
