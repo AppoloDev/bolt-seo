@@ -36,7 +36,7 @@
 
 {% block seo_title %}
     <div id="field-text-{{ name }}-title" class="form-group in-compound is-normal">
-        <label for="field-{{ name }}-title" class="editor--label">
+        <label for="seofields-title" class="editor--label">
             {{ __("SEO Title") }}:
         </label>
 
@@ -60,7 +60,7 @@
 
 {% block seo_description %}
     <div id="field-text-{{ name }}-description" class="form-group in-compound is-normal">
-        <label for="field-{{ name }}-description" class="editor--label">
+        <label for="seofields-description" class="editor--label">
             {{ __("Meta description") }}:
         </label>
 
@@ -85,7 +85,7 @@
     {% set keywords_length = seoconfig.keywords_length|default(0) %}
     {% if keywords_length > 0 %}
         <div id="field-text-{{ name }}-keywords" class="form-group in-compound is-normal">
-            <label for="field-{{ name }}-keywords" class="editor--label">
+            <label for="seofields-keywords" class="editor--label">
                 {{ __("Meta keywords") }}:
             </label>
 
@@ -147,7 +147,7 @@
 
 {% block seo_canonical %}
     <div id="field-text-{{ name }}-canonical" class="form-group in-compound is-normal">
-        <label for="field-{{ name }}-canonical" class="editor--label">
+        <label for="seofields-canonical" class="editor--label">
             {{ __("Canonical Link") }}:
         </label>
 
@@ -182,7 +182,7 @@
     {% endif %}
 
     <div id="field-text-{{ name }}-robots" class="form-group in-compound is-normal">
-        <label for="field-{{ name }}-robots" class="editor--label">
+        <label for="seofields-robots" class="editor--label">
             {{ __("Meta Robots Tag") }}:
         </label>
 
@@ -217,7 +217,7 @@
 
 {% block seo_og %}
     <div id="field-text-{{ name }}-og" class="form-group in-compound is-normal">
-        <label for="field-{{ name }}-og" class="editor--label">
+        <label for="seofields-og" class="editor--label">
             {{ __("Open Graph Type") }}:
         </label>
 
