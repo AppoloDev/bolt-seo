@@ -28,6 +28,17 @@ Installation
 composer require appolodev/bolt-seo
 ```
 
+Updating
+-----
+
+```bash
+composer update appolodev/bolt-seo -W
+```
+
+The `-W` option lets Composer update Twig as well, in case the new version of
+the extension needs a newer one. Without it, Composer can keep the version you
+have, without showing an error.
+
 Setup
 -----
 
