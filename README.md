@@ -158,7 +158,8 @@ file, including:
   - the title separator and postfix, and the maximum lengths of the fields;
   - which of your content type fields are used as a fallback for the title,
     description and image;
-  - the `default` values, used when a record doesn't set its own;
+  - the `default` values, used when a record doesn't set its own. The editor shows
+    the default `ogtype` as the placeholder of the Open Graph Type field;
   - `override_default`, to set values per route or content type listing, with
     optional per-locale values.
 
