@@ -36,6 +36,7 @@ class SeoExtension extends AbstractExtension
             new TwigFunction('seoFieldValue', $this->seoFieldValue(...)),
             new TwigFunction('seoFieldDefinition', $this->seoFieldDefinition(...)),
             new TwigFunction('seoField', $this->seoField(...)),
+            new TwigFunction('seoDefaultRobots', $this->seoDefaultRobots(...)),
         ];
     }
 
@@ -45,6 +46,18 @@ class SeoExtension extends AbstractExtension
     public function seoGetConfig(): array
     {
         return $this->getExtensionConfig()->toArray();
+    }
+
+    /**
+     * The robots value Seo::robots() uses when neither an override nor the record
+     * sets one.
+     */
+    public function seoDefaultRobots(): string
+    {
+        $default = ConfigValue::array($this->getExtensionConfig()->get('default'));
+        $robots = ConfigValue::string($default['robots'] ?? null) ?? '';
+
+        return $robots !== '' ? $robots : 'index, follow';
     }
 
     public function seoField(Content $content, string $field): ?string
