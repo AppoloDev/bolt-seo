@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace Appolo\BoltSeo\Tests\Twig;
 
 use Appolo\BoltSeo\Extension;
+use Appolo\BoltSeo\Seo\Seo;
 use Appolo\BoltSeo\Twig\SeoExtension;
 use Bolt\Configuration\Config;
 use Bolt\Configuration\Content\ContentType;
 use Bolt\Entity\Content;
 use Bolt\Entity\Field;
 use Illuminate\Support\Collection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Twig\Environment;
 
 /**
  * Covers the Twig helpers used by the SEO field editor: config exposure, field
@@ -330,6 +334,41 @@ class SeoExtensionTest extends TestCase
         self::assertSame($definition, $extension->seoFieldDefinition($content, 'title'));
     }
 
+    // --- seoDefaultRobots --------------------------------------------------
+
+    /**
+     * The editor must show the default that Seo::robots() outputs, so the same
+     * config is read through both.
+     *
+     * @param array<string, mixed> $config
+     */
+    #[DataProvider('defaultRobotsConfigs')]
+    public function testSeoDefaultRobotsMatchesThePage(array $config, string $expected): void
+    {
+        $seo = new Seo(
+            $this->createMock(Environment::class),
+            new Collection($config),
+            $this->createMock(Config::class),
+            new Request(),
+            $this->createMock(TranslatorInterface::class),
+        );
+
+        self::assertSame($expected, $seo->robots());
+        self::assertSame($expected, $this->makeExtension($config)->seoDefaultRobots());
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function defaultRobotsConfigs(): iterable
+    {
+        yield 'configured' => [['default' => ['robots' => 'noindex, nofollow']], 'noindex, nofollow'];
+        yield 'empty' => [['default' => ['robots' => '']], 'index, follow'];
+        yield 'not text' => [['default' => ['robots' => true]], 'index, follow'];
+        yield 'missing key' => [['default' => ['title' => '']], 'index, follow'];
+        yield 'missing default block' => [[], 'index, follow'];
+    }
+
     // --- getFunctions ------------------------------------------------------
 
     public function testGetFunctionsRegistersExpectedTwigFunctions(): void
@@ -342,7 +381,7 @@ class SeoExtensionTest extends TestCase
         );
 
         self::assertSame(
-            ['seoGetConfig', 'seoFieldValue', 'seoFieldDefinition', 'seoField'],
+            ['seoGetConfig', 'seoFieldValue', 'seoFieldDefinition', 'seoField', 'seoDefaultRobots'],
             $names
         );
     }

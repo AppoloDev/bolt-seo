@@ -113,6 +113,10 @@ description to Bolt's `payoff`. `canonical` falls back to the URL Bolt uses for
 `index, follow`. `image` falls back to the record's image as Bolt finds it, or
 else stays empty.
 
+A value left empty in the SEO field counts as not set. For the robots tag, that is
+the "Site default" option in the dropdown, which shows the `default` value. An
+`override_default` entry still wins over both.
+
 On a content type listing, the title falls back to the name of the content
 type instead of the `default` title. On a taxonomy page it is "Overview for …",
 unless `override_default` sets one.

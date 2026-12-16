@@ -172,19 +172,32 @@
 {% endblock %}
 
 {% block seo_robots %}
+    {% set robotsOptions = ['index, follow', 'noindex, follow', 'index, nofollow', 'noindex, nofollow', 'noodp'] %}
+    {% set robots = seovalues.robots|default('') %}
+    {% set robots = robots is string ? robots : '' %}
+    {# A stored value that isn't in the list, like an imported `none`, is used on the
+       page, so list it too. Otherwise the editor would claim the default is used. #}
+    {% if robots != '' and robots not in robotsOptions %}
+        {% set robotsOptions = robotsOptions|merge([robots]) %}
+    {% endif %}
+
     <div id="field-text-{{ name }}-robots" class="form-group in-compound is-normal">
         <label for="field-{{ name }}-robots" class="editor--label">
             {{ __("Meta Robots Tag") }}:
         </label>
 
         <div>
+            {# v-pre: Bolt's Vue editor must not evaluate the values as a template. #}
             <select
+                v-pre
                 name="{{ name }}[robots]"
                 id="seofields-robots"
                 class="form-control"
             >
-                {% for option in ['index, follow', 'noindex, follow', 'index, nofollow', 'noindex, nofollow', 'noodp' ] %}
-                    <option value="{{ option }}" {% if seovalues.robots is defined and seovalues.robots == option %}selected{% endif %}>
+                {# `__()` output isn't escaped, so escape the value. #}
+                <option value="">{{ __("Site default (%value%)", {'%value%': seoDefaultRobots()|e}) }}</option>
+                {% for option in robotsOptions %}
+                    <option value="{{ option }}" {% if robots == option %}selected{% endif %}>
                         {{ option }}
                     </option>
                 {% endfor %}
@@ -195,6 +208,7 @@
         <div id="field-{{ name }}-robots_postfix" class="form--helper">
             <p>
                 {{ __('Use this to set the <tt>&lt;meta name="robots"&gt;</tt>') }}.
+                {{ __("The site default is set in the website's configuration") }}.
                 {{ __("Use with caution, and only if you know what you're doing") }}.
             </p>
         </div>

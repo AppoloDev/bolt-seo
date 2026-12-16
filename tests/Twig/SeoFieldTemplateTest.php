@@ -42,6 +42,8 @@ class SeoFieldTemplateTest extends TestCase
             ]),
         ]));
 
+        $twig->addTest(new TwigTest('string', is_string(...)));
+        $twig->addFunction(new TwigFunction('seoDefaultRobots', static fn (): string => 'index, follow'));
         $twig->addFilter(new TwigFilter('json_decode', static fn (string $json): mixed => json_decode($json, true)));
         $twig->addTest(new TwigTest('json', static fn (): bool => true));
         $twig->addFunction(new TwigFunction('__', static fn (string $text): string => $text));

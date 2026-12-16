@@ -73,6 +73,18 @@
         <target>Leave blank for the default</target>
       </segment>
     </unit>
+    <unit id="47QLFnz" name="Site default (%value%)">
+      <segment>
+        <source>Site default (%value%)</source>
+        <target>Site default (%value%)</target>
+      </segment>
+    </unit>
+    <unit id="5p.L39U" name="The site default is set in the website's configuration">
+      <segment>
+        <source>The site default is set in the website's configuration</source>
+        <target>The site default is set in the website's configuration</target>
+      </segment>
+    </unit>
     <unit id="CJ8orGK" name="Will be used as the &lt;tt&gt;&amp;lt;meta name=&quot;description&quot;&amp;gt;&lt;/tt&gt;, and will show up in search engines">
       <segment>
         <source>Will be used as the &lt;tt&gt;&amp;lt;meta name="description"&amp;gt;&lt;/tt&gt;, and will show up in search engines</source>

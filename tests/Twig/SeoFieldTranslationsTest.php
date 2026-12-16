@@ -46,6 +46,8 @@ class SeoFieldTranslationsTest extends TestCase
 
             return $text;
         }));
+        $twig->addTest(new TwigTest('string', is_string(...)));
+        $twig->addFunction(new TwigFunction('seoDefaultRobots', static fn (): string => 'index, follow'));
         $twig->addFunction(new TwigFunction('seoGetConfig', static fn (): array => ['keywords_length' => 255]));
         $twig->addFunction(new TwigFunction('seoFieldDefinition', static fn (): null => null));
         $twig->addFunction(new TwigFunction('seoFieldValue', static fn (): string => ''));
