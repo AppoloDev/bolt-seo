@@ -36,7 +36,7 @@ class SeoFieldScriptTest extends TestCase
 
         $twig->addTest(new TwigTest('json', static fn (): bool => true));
         $twig->addFilter(new TwigFilter('json_decode', static fn (string $json): mixed => json_decode($json, true)));
-        $twig->addFunction(new TwigFunction('__', static fn (string $text): string => $text, ['is_safe' => ['html']]));
+        $twig->addFunction(new TwigFunction('__', static fn (string $text): string => $text));
         $twig->addTest(new TwigTest('string', is_string(...)));
         $twig->addFunction(new TwigFunction('seoDefaultRobots', static fn (): string => 'index, follow'));
         $twig->addFunction(new TwigFunction('seoGetConfig', static fn (): array => ['keywords_length' => $keywordsLength]));
