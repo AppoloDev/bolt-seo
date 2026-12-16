@@ -216,6 +216,12 @@
 {% endblock %}
 
 {% block seo_og %}
+    {# The value Seo::ogtype() uses when neither an override nor the record sets one. #}
+    {% set defaultOgType = seoconfig.default.ogtype|default('') %}
+    {% if defaultOgType is empty or defaultOgType is iterable or defaultOgType is same as(true) %}
+        {% set defaultOgType = 'website' %}
+    {% endif %}
+
     <div id="field-text-{{ name }}-og" class="form-group in-compound is-normal">
         <label for="seofields-og" class="editor--label">
             {{ __("Open Graph Type") }}:
@@ -229,6 +235,8 @@
                     maxlength="255"
                     type="text"
                     value="{{ seovalues.og|default('')|trim }}"
+                    {# `__()` output isn't escaped, so escape the value. #}
+                    placeholder="{{ __("Site default (%value%)", {'%value%': defaultOgType|e}) }}"
             />
         </div>
 
@@ -236,6 +244,7 @@
             <p>
                 {{ __('Use this to set the <tt>&lt;meta property="og:type"&gt;</tt>') }}.
                 {{ __("Leave blank for the default") }}.
+                {{ __("The site default is set in the website's configuration") }}.
             </p>
         </div>
     </div>
