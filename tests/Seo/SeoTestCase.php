@@ -28,7 +28,11 @@ abstract class SeoTestCase extends TestCase
     protected function defaultConfig(): array
     {
         return [
-            'default' => ['title' => '', 'description' => '', 'keywords' => ''],
+            'default' => [
+                'title' => '',
+                'description' => '',
+                'keywords' => '',
+            ],
             'fields' => [
                 'slug' => ['slug'],
                 'title' => ['title', 'name'],

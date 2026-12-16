@@ -27,7 +27,12 @@ class SeoFieldTemplateTest extends TestCase
     {
         return $this->createTwig()->load('seo.html.twig')->renderBlock('seo_snippet', [
             'name' => 'fields[seo]',
-            'record' => ['definition' => ['singular_slug' => 'page', 'record_route' => $recordRoute]],
+            'record' => [
+                'definition' => [
+                    'singular_slug' => 'page',
+                    'record_route' => $recordRoute,
+                ],
+            ],
             'currentlocale' => $currentLocale,
         ]);
     }
