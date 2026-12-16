@@ -200,4 +200,6 @@ an issue on the tracker at the [SEO Extension repository][gh] on GitHub.
 
 ### Contributors
 
+* [AppoloDev](https://github.com/AppoloDev): author and maintainer of this extension
+* [Tomáš Vondráček](https://github.com/Vondry): development for Bolt 6
 * [Bob den Otter](https://github.com/bobdenotter): Thanks to him to allow me to use his original extension [Bolt SEO](https://github.com/bobdenotter/seo)
