@@ -16,7 +16,10 @@
     ],
     "require": {
         "php": ">=8.2",
-        "twig/twig": "^3.31.1"
+        "twig/twig": "^3.32.1"
+    },
+    "conflict": {
+        "bolt/core": "<6.0 || >=7.0"
     },
     "require-dev": {
         "bolt/core": "^6.1.10",
