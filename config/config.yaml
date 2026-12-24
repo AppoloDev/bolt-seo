@@ -1,14 +1,16 @@
 # The separator in the title: "Lorem Ipsum | My website name"
 title_separator: "|"
 
-# The postfix to append to titles. Leave this blank to use the 'sitename' from config.yml.
+# The postfix to append to titles. Leave this blank to use the 'sitename' from
+# config/bolt/config.yaml.
 # Set it to false (no quotes!) to use no postfix at all. Any other value that isn't
 # text, like true, also means no postfix.
 title_postfix: ''
 
 # The length used for the title and meta description. Note that increasing these values
 # will _not_ make them appear as longer snippets in Google.
-# Set a value (i.e. 255) for the `keywords_length`, to enable the meta keywords option.
+# 0 means no limit for the title and the description. For `keywords_length` it turns the meta
+# keywords option off; set a value (i.e. 255) to enable it.
 title_length: 60
 description_length: 158
 keywords_length: 0 #255
@@ -16,18 +18,17 @@ keywords_length: 0 #255
 # Values in this file are text. A number, like `title: 2024`, is used as text.
 # `true`, `false` or a list where text is expected counts as not set, like "".
 
-# Default values to consider for the title, meta description and meta keywords.
-# Each entry lists field names, tried in order. A single name also works:
-# `title: headline`.
+# The record's own fields that are used for a value that is not set in the SEO field. Each entry
+# lists field names, tried in order: the first one that is not empty is used. A single name also
+# works: `title: headline`.
 fields:
     slug: ['slug']
     title: ['title', 'name']
     description: ['introduction', 'teaser', 'description', 'body']
-    keywords: []
     image: ['image']
 
 # The default title and description. If these are left empty, the extension will use the
-# sitename and payoff, from the global config.yml
+# sitename and payoff from config/bolt/config.yaml.
 default:
     title: ""
     description: ""
@@ -51,9 +52,11 @@ default:
 # You can override default value for specific type of route
 # This take precedence over the SEO fields in content and the default configuration
 #
-# On listing routes (`listing` and the localized `listing_locale`) you can also key
-# overrides by the content type slug. The route-name key takes precedence; if it is
-# absent, the content type slug of the listing is used as a fallback.
+# An entry also covers the localized route: `homepage` is used for `homepage_locale`, and
+# `listing` for `listing_locale`, unless those have their own entry.
+#
+# On listing routes you can also key overrides by the content type slug. The exact route name
+# takes precedence over the slug, and the slug over `listing` on a localized listing.
 #
 # Per-locale values can be nested under `locales:` (keyed by locale). They are merged
 # over the base values for the current request locale, so any field you omit for a

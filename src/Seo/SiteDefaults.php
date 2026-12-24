@@ -12,14 +12,14 @@ use Illuminate\Support\Collection;
  * What the configuration adds to a page's own values, or puts in their place. The page and its
  * preview in the editor both read it here, so they agree.
  */
-final class SiteDefaults
+final readonly class SiteDefaults
 {
     /**
      * @param Collection<string, mixed> $config
      */
     public function __construct(
-        private readonly Collection $config,
-        private readonly Config $boltConfig
+        private Collection $config,
+        private Config $boltConfig
     ) {
     }
 

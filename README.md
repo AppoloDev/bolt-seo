@@ -60,6 +60,17 @@ pages:
             group: "SEO settings"
 ```
 
+On a site with several languages, add `localize: true` to this field, like to your
+other translated fields. Without it, Bolt stores one title and one description
+for all languages:
+
+```yaml
+        seo:
+            type: seo
+            localize: true
+            group: "SEO settings"
+```
+
 You can assign the fields their own tab, using the `group: 'SEO settings'`, to
 keep them organised in the backend.
 
@@ -113,14 +124,18 @@ Each value comes from the first of these that is set:
   2. the record's SEO field, for every value except `image`, which the SEO field
      doesn't store;
   3. the record's own fields, as configured under `fields`, but only for
-     `title`, `description` and `image`;
+     `title`, `description` and `image`. The first field that isn't empty is used;
   4. the `default` values in `appolo-boltseo.yaml`.
 
 If none of them is set, the title falls back to Bolt's `sitename` and the
 description to Bolt's `payoff`. `canonical` falls back to the URL Bolt uses for
 `<link rel="canonical">`, `ogtype` to `website`, and `robots` to
 `index, follow`. `image` falls back to the record's image as Bolt finds it, or
-else stays empty.
+else stays empty. A path in an image field gets the host of the canonical URL, and
+a complete URL is used as it is.
+
+The values are plain text: HTML tags are removed and entities decoded. Escape them
+if you print them in PHP; Twig does it for you.
 
 A value left empty in the SEO field counts as not set. For the robots tag, that is
 the "Site default" option in the dropdown, which shows the `default` value. An
@@ -194,6 +209,9 @@ each entry is a list of field names tried in order; a single name, like
 `title: headline`, also works. Bolt's own `sitename` and `payoff`, which the
 title and description fall back to, are read the same way, and a
 `title_postfix` that isn't text, like `true`, means no postfix.
+
+`title_length` and `description_length` limit the inputs in the editor, and the
+page shortens a longer description. `0` means no limit.
 
 The meta keywords field in the editor is disabled by default. To enable it, set
 `keywords_length` to a value above 0, for example `255`.
