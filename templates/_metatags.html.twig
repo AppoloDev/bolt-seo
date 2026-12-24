@@ -6,7 +6,11 @@
 {% endif %}
 
 <!-- Open Graph / Facebook -->
-<meta property="og:locale" content="{{ htmllang()|replace({'-': '_'}) }}" />
+{# Open Graph wants a territory as well: `en_US`, not `en`. #}
+{% set locale = htmllang()|replace({'-': '_'}) %}
+{% if locale matches '/^[a-z]{2,3}_[A-Z]{2}$/' %}
+<meta property="og:locale" content="{{ locale }}" />
+{% endif %}
 <meta property="og:type" content="{{ ogtype|default('website') }}">
 <meta property="og:url" content="{{ canonical }}">
 <meta property="og:title" content="{{ title }}">
@@ -19,14 +23,14 @@
 {% endif %}
 
 <!-- Twitter -->
-<meta property="twitter:card" content="summary_large_image">
-<meta property="twitter:url" content="{{ canonical }}">
-<meta property="twitter:title" content="{{ title }}">
+<meta name="twitter:card" content="{{ image|default() is empty ? 'summary' : 'summary_large_image' }}">
+<meta name="twitter:url" content="{{ canonical }}">
+<meta name="twitter:title" content="{{ title }}">
 {% if description|default() is not empty %}
-    <meta property="twitter:description" content="{{ description }}" />
+    <meta name="twitter:description" content="{{ description }}" />
 {% endif %}
 {% if image|default() is not empty %}
-    <meta property="twitter:image" content="{{ image }}" />
+    <meta name="twitter:image" content="{{ image }}" />
 {% endif %}
 
 <meta name="robots" content="{{ robots }}" />

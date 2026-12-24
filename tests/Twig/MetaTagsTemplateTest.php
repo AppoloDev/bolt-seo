@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Appolo\BoltSeo\Tests\Twig;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
@@ -18,11 +19,11 @@ use Twig\TwigFunction;
  */
 class MetaTagsTemplateTest extends TestCase
 {
-    private function render(array $vars = []): string
+    private function render(array $vars = [], string $locale = 'en-GB'): string
     {
         $twig = new Environment(new FilesystemLoader(\dirname(__DIR__, 2) . '/templates'));
 
-        $twig->addFunction(new TwigFunction('htmllang', static fn (): string => 'en-GB'));
+        $twig->addFunction(new TwigFunction('htmllang', static fn (): string => $locale));
         $twig->addGlobal('config', new class() {
             public function get(string $path): ?string
             {
@@ -96,6 +97,40 @@ class MetaTagsTemplateTest extends TestCase
         $html = $this->render(['image' => 'https://example.test/i.jpg']);
 
         self::assertStringContainsString('<meta property="og:image" content="https://example.test/i.jpg" />', $html);
-        self::assertStringContainsString('<meta property="twitter:image" content="https://example.test/i.jpg" />', $html);
+        self::assertStringContainsString('<meta name="twitter:image" content="https://example.test/i.jpg" />', $html);
+    }
+
+    /**
+     * Open Graph wants a language with a territory.
+     */
+    #[TestWith(['pt-BR', 'pt_BR'])]
+    #[TestWith(['cs_CZ', 'cs_CZ'])]
+    #[TestWith(['en', null])]
+    public function testLocaleIsPrintedOnlyWithATerritory(string $locale, ?string $expected): void
+    {
+        $html = $this->render(locale: $locale);
+
+        if ($expected === null) {
+            self::assertStringNotContainsString('og:locale', $html);
+        } else {
+            self::assertStringContainsString('<meta property="og:locale" content="' . $expected . '" />', $html);
+        }
+    }
+
+    /**
+     * Unlike Open Graph, these tags have a `name`.
+     */
+    public function testTwitterTagsHaveAName(): void
+    {
+        $html = $this->render(['image' => 'https://example.test/i.jpg']);
+
+        self::assertStringNotContainsString('property="twitter:', $html);
+        self::assertSame(5, mb_substr_count($html, '<meta name="twitter:'));
+    }
+
+    public function testTheLargeCardNeedsAnImage(): void
+    {
+        self::assertStringContainsString('name="twitter:card" content="summary">', $this->render(['image' => '']));
+        self::assertStringContainsString('name="twitter:card" content="summary_large_image">', $this->render(['image' => 'https://example.test/i.jpg']));
     }
 }
