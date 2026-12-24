@@ -83,7 +83,7 @@ class SeoRobotsDropdownTest extends TestCase
         [$texts, $shown] = $this->robotsDropdown($robots);
 
         self::assertSame('Site default (noindex, nofollow)', $shown);
-        self::assertCount(6, $texts);
+        self::assertCount(5, $texts);
     }
 
     /**
@@ -103,7 +103,7 @@ class SeoRobotsDropdownTest extends TestCase
         [$texts, $shown] = $this->robotsDropdown('index, nofollow');
 
         self::assertSame('index, nofollow', $shown);
-        self::assertCount(6, $texts);
+        self::assertCount(5, $texts);
     }
 
     /**
@@ -115,7 +115,7 @@ class SeoRobotsDropdownTest extends TestCase
         [$texts, $shown] = $this->robotsDropdown('none');
 
         self::assertSame('none', $shown);
-        self::assertCount(7, $texts);
+        self::assertCount(6, $texts);
     }
 
     /**
@@ -126,5 +126,17 @@ class SeoRobotsDropdownTest extends TestCase
         [, $shown] = $this->robotsDropdown('', '<b>noindex</b>');
 
         self::assertSame('Site default (&lt;b&gt;noindex&lt;/b&gt;)', $shown);
+    }
+
+    /**
+     * No search engine reads `noodp` any more, and it would replace the whole value of the site.
+     */
+    public function testNoodpIsOfferedOnlyWhereItIsAlreadyStored(): void
+    {
+        [$texts] = $this->robotsDropdown('');
+        self::assertNotContains('noodp', $texts);
+
+        [, $shown] = $this->robotsDropdown('noodp');
+        self::assertSame('noodp', $shown);
     }
 }

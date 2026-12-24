@@ -164,7 +164,7 @@
 
         <div id="field-{{ name }}-canonical_postfix" class="form--helper">
             <p>
-                {{ __('Use this to override the URL in <tt>&lt;meta property="og:url"&gt;</tt> and <tt>&lt;meta property="twitter:url"&gt;</tt>') }}.
+                {{ __('Use this to override the URL in <tt>&lt;meta property="og:url"&gt;</tt> and <tt>&lt;meta name="twitter:url"&gt;</tt>') }}.
                 {{ __("Use with caution, and only if you know what you're doing") }}.
             </p>
         </div>
@@ -172,10 +172,10 @@
 {% endblock %}
 
 {% block seo_robots %}
-    {% set robotsOptions = ['index, follow', 'noindex, follow', 'index, nofollow', 'noindex, nofollow', 'noodp'] %}
+    {% set robotsOptions = ['index, follow', 'noindex, follow', 'index, nofollow', 'noindex, nofollow'] %}
     {% set robots = seovalues.robots|default('') %}
     {% set robots = robots is string ? robots : '' %}
-    {# A stored value that isn't in the list, like an imported `none`, is used on the
+    {# A stored value that isn't in the list, like an imported `none` or an old `noodp`, is used on the
        page, so list it too. Otherwise the editor would claim the default is used. #}
     {% if robots != '' and robots not in robotsOptions %}
         {% set robotsOptions = robotsOptions|merge([robots]) %}
