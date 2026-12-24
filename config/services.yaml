@@ -1,8 +1,7 @@
+# Bolt copies this file to the project's config/packages/, where it is read after doctrine.yaml. So
+# add nothing but this extension's own entries here.
 doctrine:
     orm:
-        auto_generate_proxy_classes: '%kernel.debug%'
-        naming_strategy: doctrine.orm.naming_strategy.underscore
-        auto_mapping: true
         mappings:
             BoltSeo:
                 is_bundle: false

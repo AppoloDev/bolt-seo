@@ -39,11 +39,8 @@ class Extension extends BaseExtension
     }
 
     /**
-     * This function will copy all the files from /assets/ into the
-     * /public/<extension-name>/ folder after it has been installed.
-     *
-     * If the user defines a different public directory the assets will
-     * be copied to the custom public directory
+     * Copies /assets/ to the assets folder in the project's public folder,
+     * `public/assets/seo/` by default. Bolt calls it after every Composer install and update.
      */
     public function install(): void
     {
@@ -59,6 +56,7 @@ class Extension extends BaseExtension
         $destination = $projectDir . '/' . $public . '/assets/';
 
         $filesystem = new Filesystem();
-        $filesystem->mirror($source, $destination);
+        // A file that is newer than ours is replaced too: it is from the version before a downgrade.
+        $filesystem->mirror($source, $destination, null, ['override' => true]);
     }
 }

@@ -100,9 +100,14 @@ jobs:
       - run: composer install --no-progress --no-interaction
 
       # tip: add "--ansi" to commands in CI to make them full of colors
-      - run: vendor/bin/ecs check src tests --ansi
+      - run: vendor/bin/ecs check --ansi
 
       - run: composer validate --strict --ansi
+
+      # New advisories should be seen, but not block a pull request that has nothing to do with them.
+      - name: Known vulnerabilities in the locked packages
+        run: composer audit --locked --abandoned=report --ansi
+        continue-on-error: true
 
       - name: Check XLIFF translation files
         run: php bin/lint-xliff translations --ansi
