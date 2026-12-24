@@ -17,7 +17,10 @@
     {% endif %}
     {% set seovalues = value|json_decode %}
 
-    <div id="field-set-{{ name }}" class="form-group form-set is-normal">
+    {# v-pre: Bolt mounts its Vue editor on the whole form. Without it, Vue evaluates `{{ … }}` in
+       the text of an element, and a textarea's value is such a text: a value that a link or
+       another editor supplies would run as code. Nothing in here is a Vue component. #}
+    <div v-pre id="field-set-{{ name }}" class="form-group form-set is-normal">
         {% include '@bolt/_partials/fields/_label.html.twig' %}
 
         <div class="form-set-fields form-fields[{{ name }}]">
@@ -187,9 +190,7 @@
         </label>
 
         <div>
-            {# v-pre: Bolt's Vue editor must not evaluate the values as a template. #}
             <select
-                v-pre
                 name="{{ name }}[robots]"
                 id="seofields-robots"
                 class="form-control"

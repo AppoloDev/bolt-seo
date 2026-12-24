@@ -55,14 +55,16 @@ class SeoFieldTest extends TestCase
         self::assertSame(['body'], ContentHelper::guessTitleFields($content));
     }
 
-    public function testGetTwigValueReturnsMarkupWithStoredValue(): void
+    /**
+     * The value is JSON, not HTML: Twig has to escape it wherever a theme prints it.
+     */
+    public function testTwigValueIsPlainText(): void
     {
-        $field = $this->makeField('{"title":"Hello"}');
+        $field = new SeoField();
+        $field->setDefaultLocale('en');
+        $field->setValue('{"title":"<b>Hello</b>"}');
 
-        $value = $field->getTwigValue();
-
-        self::assertInstanceOf(Markup::class, $value);
-        self::assertSame('{"title":"Hello"}', (string) $value);
+        self::assertSame('{"title":"<b>Hello</b>"}', $field->getTwigValue());
     }
 
     private function makeField(string $value): SeoField
