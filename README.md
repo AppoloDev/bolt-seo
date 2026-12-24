@@ -78,6 +78,15 @@ To add the SEO title and Meta tags to your HTML, edit your templates (the
 When you've done this, all pages that make use of these templates will
 automatically have the correct `<title>` tag and the meta- and OG-tags.
 
+If your theme prints all fields of a record with Bolt's `_fields.twig` helper, like
+the `record.twig` of the skeleton theme, leave this field out. Otherwise its data is
+shown as text on the page:
+
+```twig
+{% set exclude = ['seo'] %}
+{{ block('sub_fields', 'helpers/_fields.twig') }}
+```
+
 ### Using individual values
 
 Besides `seo.metatags()`, the `seo` object has a method for each value, so you
