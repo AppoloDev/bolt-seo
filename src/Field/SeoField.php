@@ -8,7 +8,6 @@ use Bolt\Entity\Field;
 use Bolt\Entity\Field\RawPersistable;
 use Bolt\Entity\FieldInterface;
 use Doctrine\ORM\Mapping as ORM;
-use Twig\Markup;
 
 /**
  * Not Excerptable: the stored value is JSON metadata, not text a visitor should read.
@@ -19,14 +18,4 @@ use Twig\Markup;
 class SeoField extends Field implements FieldInterface, RawPersistable
 {
     public const TYPE = 'seo';
-
-    /**
-     * Override getTwigValue to render field as html
-     */
-    public function getTwigValue(): Markup
-    {
-        $value = $this->getParsedValue();
-
-        return new Markup($value, 'UTF-8');
-    }
 }
