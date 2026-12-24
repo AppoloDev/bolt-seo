@@ -64,6 +64,30 @@ class LocaleRoutingTest extends SeoTestCase
         self::assertSame('By route', $seo->title());
     }
 
+    /**
+     * Like `homepage`, which also covers `homepage_locale`.
+     */
+    public function testListingOverrideAlsoCoversTheLocalizedListing(): void
+    {
+        $seo = $this->makeSeo('listing_locale', [
+            'override_default' => ['listing' => ['robots' => 'noindex, follow']],
+        ], contentTypeSlug: 'blog', contentType: $this->contentType('Blog'));
+
+        self::assertSame('noindex, follow', $seo->robots());
+    }
+
+    public function testContentTypeSlugWinsOverTheBaseRouteOnALocalizedListing(): void
+    {
+        $seo = $this->makeSeo('listing_locale', [
+            'override_default' => [
+                'listing' => ['title' => 'By base route'],
+                'blog' => ['title' => 'By slug'],
+            ],
+        ], contentTypeSlug: 'blog', contentType: $this->contentType('Blog'));
+
+        self::assertSame('By slug', $seo->title());
+    }
+
     public function testLocalizedListingHonorsItsOwnRouteNameOverride(): void
     {
         // Route-name overrides are keyed by the exact route, so `listing_locale`

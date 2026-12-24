@@ -40,8 +40,8 @@ class SeoFieldScriptTest extends TestCase
         $twig->addTest(new TwigTest('string', is_string(...)));
         $twig->addFunction(new TwigFunction('seoDefaultRobots', static fn (): string => 'index, follow'));
         $twig->addFunction(new TwigFunction('seoGetConfig', static fn (): array => ['keywords_length' => $keywordsLength]));
-        $twig->addFunction(new TwigFunction('seoFieldDefinition', static fn (): null => null));
-        $twig->addFunction(new TwigFunction('seoFieldValue', static fn (): string => ''));
+        $twig->addFunction(new TwigFunction('seoValues', static fn (): array => []));
+        $twig->addFunction(new TwigFunction('seoPreview', static fn (): array => []));
         $twig->addFunction(new TwigFunction('canonical', static fn (): string => ''));
 
         return $twig->load('seo.html.twig')->renderBlock('field', [

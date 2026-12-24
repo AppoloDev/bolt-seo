@@ -15,7 +15,8 @@
     {% if value is empty or value is not json %}
         {% set value = defaultValues %}
     {% endif %}
-    {% set seovalues = value|json_decode %}
+    {# Never the decoded JSON itself: an import can have stored a list or a number in it. #}
+    {% set seovalues = seoValues(value) %}
 
     {# v-pre: Bolt mounts its Vue editor on the whole form. Without it, Vue evaluates `{{ … }}` in
        the text of an element, and a textarea's value is such a text: a value that a link or
@@ -38,6 +39,8 @@
 {% endblock %}
 
 {% block seo_title %}
+    {# 0 means no limit. #}
+    {% set title_length = seoconfig.title_length|default(60) %}
     <div id="field-text-{{ name }}-title" class="form-group in-compound is-normal">
         <label for="seofields-title" class="editor--label">
             {{ __("SEO Title") }}:
@@ -48,7 +51,8 @@
                 name="{{ name }}[title]"
                 class="form-control"
                 id="seofields-title"
-                maxlength="{{ seoconfig.title_length|default(60) }}"
+                {% if title_length > 0 %}maxlength="{{ title_length }}"{% endif %}
+
                 type="text"
                 value="{{ seovalues.title|default('')|trim }}"
             />
@@ -56,12 +60,14 @@
 
         <div id="field-{{ name }}-title_postfix" class="form--helper">
             <p>{{ __("Will be used as the <tt>&lt;title&gt;</tt> and in search engines") }}.
-                {{ __("Limit the length to %number% characters", {'%number%': seoconfig.title_length|default(60)}) }}.</p>
+                {% if title_length > 0 %}{{ __("Limit the length to %number% characters", {'%number%': title_length}) }}.{% endif %}</p>
         </div>
     </div>
 {% endblock %}
 
 {% block seo_description %}
+    {# 0 means no limit. #}
+    {% set description_length = seoconfig.description_length|default(158) %}
     <div id="field-text-{{ name }}-description" class="form-group in-compound is-normal">
         <label for="seofields-description" class="editor--label">
             {{ __("Meta description") }}:
@@ -72,14 +78,15 @@
                 name="{{ name }}[description]"
                 class="form-control"
                 id="seofields-description"
-                maxlength="{{ seoconfig.description_length|default(158) }}"
+                {% if description_length > 0 %}maxlength="{{ description_length }}"{% endif %}
+
                 style="height: 80px;"
             >{{- seovalues.description|default('')|trim -}}</textarea>
         </div>
 
         <div id="field-{{ name }}-description_postfix" class="form--helper">
             <p>{{ __('Will be used as the <tt>&lt;meta name="description"&gt;</tt>, and will show up in search engines') }}.
-                {{ __("Limit the length to %number% characters", {'%number%': seoconfig.description_length|default(158)}) }}.</p>
+                {% if description_length > 0 %}{{ __("Limit the length to %number% characters", {'%number%': description_length}) }}.{% endif %}</p>
         </div>
     </div>
 {% endblock %}
@@ -115,10 +122,6 @@
 {% endblock %}
 
 {% block seo_snippet %}
-    {% set titleField = seoFieldDefinition(record, 'title') %}
-    {% set descriptionField = seoFieldDefinition(record, 'description') %}
-    {% set slugField = seoFieldDefinition(record, 'slug') %}
-
     <div id="field-text-{{ name }}-snippet" class="form-group in-compound is-normal">
         <label for="field-{{ name }}-snippet" class="editor--label">
             {{ __("Google snippet preview") }}:
@@ -128,13 +131,7 @@
             <div
                 class="seo_snippet"
                 data-base-url="{{ canonical(record.definition.record_route, { 'contentTypeSlug': record.definition.singular_slug, 'slugOrId': 'REPLACE', '_locale': currentlocale|default(null) }) }}"
-                data-base-title="{{ seoFieldValue(record, 'title') }}"
-                data-base-slug="{{ seoFieldValue(record, 'slug') }}"
-                data-base-description="{{ seoFieldValue(record, 'description') }}"
-                data-base-title-postfix="{{ seoFieldValue(record, 'postfix') }}"
-                data-field-title="{{ titleField ? 'fields['~titleField.slug~']' : '' }}"
-                data-field-description="{{ descriptionField ? 'fields['~descriptionField.slug~']' : '' }}"
-                data-field-slug="{{ slugField ? 'fields['~slugField.slug~']' : '' }}"
+                data-preview="{{ seoPreview(record)|json_encode(constant('JSON_INVALID_UTF8_SUBSTITUTE')) }}"
                 data-seo-field="{{ name }}"
             >
                 <div class="url">

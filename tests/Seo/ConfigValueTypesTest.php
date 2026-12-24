@@ -279,12 +279,12 @@ class ConfigValueTypesTest extends SeoTestCase
         self::assertSame($expected === '' ? 'Fish and chips' : "Fish and chips | {$expected}", $seo->title());
     }
 
-    // --- record extras image ------------------------------------------------
+    // --- first image of the record ------------------------------------------------
 
     /**
      * @return array<string, array{mixed, string}>
      */
-    public static function extrasImageProvider(): array
+    public static function firstImageProvider(): array
     {
         return [
             'url' => [['url' => '/files/fish.jpg'], '/files/fish.jpg'],
@@ -299,10 +299,10 @@ class ConfigValueTypesTest extends SeoTestCase
      * The last fallback for the image. A missing url or one that is not text used
      * to be a TypeError.
      */
-    #[DataProvider('extrasImageProvider')]
-    public function testRecordExtrasImage(mixed $image, string $expected): void
+    #[DataProvider('firstImageProvider')]
+    public function testFirstImageOfTheRecord(mixed $image, string $expected): void
     {
-        $seo = $this->makeSeo('record', record: $this->record([], ['image' => $image]));
+        $seo = $this->makeSeo('record', record: $this->record([], $image));
 
         self::assertSame($expected, $seo->image());
     }

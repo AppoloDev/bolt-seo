@@ -4,51 +4,27 @@ declare(strict_types=1);
 
 namespace Appolo\BoltSeo\Seo;
 
-use Bolt\Configuration\Content\ContentType;
 use Bolt\Entity\Content;
-use Bolt\Entity\Field;
 use Illuminate\Support\Collection;
 
 class ContentField
 {
     /**
-     * @param array<int, string> $fields
+     * The text of a field, or '' when the record does not have it.
      */
-    public static function getFieldDefinition(Content $content, array $fields = []): ?ContentType
+    public static function text(Content $content, string $name): string
     {
-        $definition = $content->getDefinition();
-        if ($definition === null) {
-            return null;
-        }
-
-        // A field name without a definition is skipped, so the next configured name
-        // is tried. It used to end the lookup (null) or cause a TypeError.
-        $definitionFields = $definition->get('fields');
-        if (! $definitionFields instanceof Collection) {
-            return null;
-        }
-
-        foreach ($fields as $fieldName) {
-            $fieldDefinition = $definitionFields->get($fieldName);
-            if ($fieldDefinition instanceof ContentType) {
-                return $fieldDefinition;
-            }
-        }
-
-        return null;
+        return $content->hasField($name) ? PlainText::fromHtml($content->getField($name)->__toString()) : '';
     }
 
     /**
-     * @param array<int, string> $fields
+     * Whether the content type has a field with this name, so the editor has an input for it. A new
+     * record has no fields yet.
      */
-    public static function getField(Content $content, array $fields = []): ?Field
+    public static function isDefined(Content $content, string $name): bool
     {
-        foreach ($fields as $fieldName) {
-            if ($content->hasField($fieldName)) {
-                return $content->getField($fieldName);
-            }
-        }
+        $fields = $content->getDefinition()?->get('fields');
 
-        return null;
+        return $fields instanceof Collection && $fields->has($name);
     }
 }

@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Appolo\BoltSeo\Tests\Bolt;
 
 use Appolo\BoltSeo\Field\SeoField;
+use Appolo\BoltSeo\Twig\SeoExtension;
+use Bolt\Configuration\Config;
 use Bolt\Configuration\Content\FieldType;
 use Bolt\Entity\Field;
+use Bolt\Extension\ExtensionRegistry;
 use Bolt\Twig\JsonExtension;
 use Bolt\Twig\TokenParser\SetcontentTokenParser;
 use DOMDocument;
@@ -20,6 +23,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Serializer\Serializer;
 use Symfony\Component\Stopwatch\Stopwatch;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 use Twig\Loader\ChainLoader;
 use Twig\Loader\FilesystemLoader;
@@ -31,6 +35,9 @@ use Twig\TwigFunction;
  */
 class SeoFieldInBoltTest extends TestCase
 {
+    /** @var array<string, mixed> */
+    private array $config = ['keywords_length' => 255];
+
     /**
      * @return iterable<string, array{string|null, array<string, string>}>
      */
@@ -68,6 +75,58 @@ class SeoFieldInBoltTest extends TestCase
 
             self::assertTrue($isProtected, 'Not protected: ' . $document->saveHTML($text->parentNode));
         }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function oddValues(): iterable
+    {
+        yield 'list as a value' => ['{"title":["a"],"description":{"b":"c"},"keywords":["a"],"canonical":["a"],"robots":["a"],"og":["a"]}'];
+        yield 'other types' => ['{"title":true,"description":null,"keywords":false,"canonical":true,"robots":true,"og":true}'];
+        yield 'null' => ['null'];
+        yield 'number' => ['5'];
+        yield 'text' => ['"just a string"'];
+        yield 'list' => ['["title", "description"]'];
+        yield 'not json' => ['this is not json'];
+    }
+
+    /**
+     * An import can store anything. The page treats these as "not set", and so must the editor.
+     */
+    #[DataProvider('oddValues')]
+    public function testARecordWithAnOddValueCanBeEdited(string $stored): void
+    {
+        $document = new DOMDocument();
+        @$document->loadHTML('<?xml encoding="utf-8"?>' . $this->renderEditor($stored, []));
+        $xpath = new DOMXPath($document);
+
+        foreach (['title', 'canonical', 'og'] as $key) {
+            self::assertSame('', $xpath->evaluate("string(//input[@id='seofields-{$key}']/@value)"), $key);
+        }
+        foreach (['description', 'keywords'] as $key) {
+            self::assertSame(1.0, $xpath->evaluate("count(//textarea[@id='seofields-{$key}'])"));
+            self::assertSame('', $xpath->evaluate("string(//textarea[@id='seofields-{$key}'])"), $key);
+        }
+        self::assertSame(0.0, $xpath->evaluate("count(//select[@id='seofields-robots']/option[@selected])"));
+    }
+
+    public function testANumberIsShownAsText(): void
+    {
+        self::assertStringContainsString('value="2024"', $this->renderEditor('{"title":2024}', []));
+    }
+
+    /**
+     * A length of 0 means no limit, not an input that accepts no text.
+     */
+    public function testALengthOfZeroSetsNoMaximum(): void
+    {
+        $this->config = ['title_length' => 0, 'description_length' => 0, 'keywords_length' => 255];
+        $html = $this->renderEditor(null, []);
+
+        self::assertStringNotContainsString('maxlength="0"', $html);
+        self::assertStringNotContainsString('Limit the length to 0', $html);
+        self::assertStringContainsString('maxlength="255"', $html);
     }
 
     /**
@@ -151,12 +210,18 @@ class SeoFieldInBoltTest extends TestCase
             $name,
             static fn (mixed $value = null): mixed => $name !== 'type' ? $value : ($value instanceof Field ? $value->getType() : \gettype($value))
         ));
-        $twig->registerUndefinedFunctionCallback(static fn (string $name): TwigFunction => new TwigFunction(
+        $extension = new SeoExtension(
+            $this->createMock(ExtensionRegistry::class),
+            $this->createMock(TranslatorInterface::class),
+            $this->createMock(Config::class),
+        );
+        $twig->registerUndefinedFunctionCallback(fn (string $name): TwigFunction => new TwigFunction(
             $name,
-            static fn (mixed ...$arguments): mixed => match ($name) {
-                '__' => $arguments[0],
-                'seoGetConfig' => ['keywords_length' => 255],
-                'seoFieldDefinition' => null,
+            fn (mixed ...$arguments): mixed => match ($name) {
+                '__' => strtr($arguments[0], $arguments[1] ?? []),
+                'seoGetConfig' => $this->config,
+                'seoValues' => $extension->seoValues($arguments[0]),
+                'seoPreview' => [],
                 default => '',
             },
             $name === '__' ? ['is_safe' => ['html']] : []

@@ -9,6 +9,7 @@ use Bolt\Configuration\Config;
 use Bolt\Configuration\Content\ContentType;
 use Bolt\Entity\Content;
 use Bolt\Entity\Field;
+use Bolt\Twig\ContentExtension;
 use Bolt\Twig\HtmlExtension;
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\TestCase;
@@ -22,6 +23,8 @@ use Twig\Environment;
  */
 abstract class SeoTestCase extends TestCase
 {
+    private mixed $image = null;
+
     /**
      * @return array<string, mixed>
      */
@@ -72,23 +75,36 @@ abstract class SeoTestCase extends TestCase
         }
 
         if ($request === null) {
-            $request = new Request(
-                query: array_filter(['contentTypeSlug' => $contentTypeSlug]),
-                server: ['HTTP_HOST' => 'localhost'],
-            );
+            $request = new Request(server: ['HTTP_HOST' => 'localhost']);
             $request->attributes->set('_route', $route);
+            if ($contentTypeSlug !== null) {
+                $request->attributes->set('contentTypeSlug', $contentTypeSlug);
+            }
             $request->setLocale($locale);
         }
 
         if ($twig === null) {
             $twig = $this->createMock(Environment::class);
             $twig->method('getGlobals')->willReturn($record !== null ? ['record' => $record] : []);
-            $twig->method('hasExtension')->willReturn($htmlExtension !== null);
-            if ($htmlExtension !== null) {
-                $twig->method('getExtension')->willReturn($htmlExtension);
-            }
+            $extensions = array_filter([
+                HtmlExtension::class => $htmlExtension,
+                ContentExtension::class => $this->contentExtension(),
+            ]);
+            $twig->method('hasExtension')->willReturnCallback(static fn (string $class): bool => isset($extensions[$class]));
+            $twig->method('getExtension')->willReturnCallback(static fn (string $class): mixed => $extensions[$class]);
         }
 
+        return new Seo(
+            $twig,
+            new Collection($config),
+            $this->boltConfig($siteName, $payoff, $contentType),
+            $request,
+            $translator ?? $this->createMock(TranslatorInterface::class),
+        );
+    }
+
+    protected function boltConfig(mixed $siteName, mixed $payoff, ?ContentType $contentType = null): Config
+    {
         $boltConfig = $this->createMock(Config::class);
         $boltConfig->method('getContentType')->willReturn($contentType);
         $boltConfig->method('get')->willReturnCallback(static fn (string $path) => match ($path) {
@@ -97,13 +113,7 @@ abstract class SeoTestCase extends TestCase
             default => null,
         });
 
-        return new Seo(
-            $twig,
-            new Collection($config),
-            $boltConfig,
-            $request,
-            $translator ?? $this->createMock(TranslatorInterface::class),
-        );
+        return $boltConfig;
     }
 
     protected function contentType(string $name): ContentType
@@ -118,11 +128,12 @@ abstract class SeoTestCase extends TestCase
      * Build a Content mock whose fields render to the given values.
      *
      * @param array<string, string> $fields  field name => rendered string (e.g. ['title' => 'My Article'])
-     * @param array<string, mixed>  $extras   value returned by getExtras()
+     * @param mixed $image the values of the first image Bolt finds in the record
      */
-    protected function record(array $fields = [], array $extras = []): Content
+    protected function record(array $fields = [], mixed $image = null): Content
     {
         $content = $this->createMock(Content::class);
+        $this->image = $image;
         $content->method('hasField')->willReturnCallback(
             static fn (string $name) => array_key_exists($name, $fields)
         );
@@ -132,9 +143,21 @@ abstract class SeoTestCase extends TestCase
 
             return $field;
         });
-        $content->method('getExtras')->willReturn($extras);
+        // It builds the title, the excerpt and all links of the record.
+        $content->expects(self::never())->method('getExtras');
 
         return $content;
+    }
+
+    /**
+     * Bolt's own way to the first image of a record.
+     */
+    private function contentExtension(): ContentExtension
+    {
+        $extension = $this->createMock(ContentExtension::class);
+        $extension->method('getImage')->willReturnCallback(fn (): mixed => $this->image);
+
+        return $extension;
     }
 
     /**

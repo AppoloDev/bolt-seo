@@ -56,8 +56,8 @@ class SeoFieldTemplateTest extends TestCase
         $twig->addTest(new TwigTest('json', static fn (): bool => true));
         $twig->addFunction(new TwigFunction('__', static fn (string $text): string => $text));
         $twig->addFunction(new TwigFunction('seoGetConfig', static fn (): array => $config));
-        $twig->addFunction(new TwigFunction('seoFieldDefinition', static fn (): null => null));
-        $twig->addFunction(new TwigFunction('seoFieldValue', static fn (): string => ''));
+        $twig->addFunction(new TwigFunction('seoValues', static fn (): array => []));
+        $twig->addFunction(new TwigFunction('seoPreview', static fn (): array => []));
         $twig->addFunction(new TwigFunction(
             'canonical',
             static fn (string $route, array $params): string => $route . '?' . http_build_query($params)
