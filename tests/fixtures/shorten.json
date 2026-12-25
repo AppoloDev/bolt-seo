@@ -1,0 +1,10 @@
+[
+    { "name": "short enough", "text": "Fish and chips", "length": 14, "short": "Fish and chips" },
+    { "name": "one too many", "text": "Fish and chips", "length": 13, "short": "Fish and chi…" },
+    { "name": "no loose letters", "text": "Fish and chips", "length": 11, "short": "Fish and…" },
+    { "name": "at the end of a word", "text": "Fish and chips", "length": 9, "short": "Fish and…" },
+    { "name": "accents and emoji are one character", "text": "Žluťoučký kůň 🐎🐎🐎🐎 běží", "length": 17, "short": "Žluťoučký kůň 🐎🐎…" },
+    { "name": "one long word", "text": "Donaudampfschifffahrt", "length": 10, "short": "Donaudamp…" },
+    { "name": "text after a less-than sign", "text": "Ready in <5 minutes, no oven needed.", "length": 21, "short": "Ready in <5 minutes,…" },
+    { "name": "no limit", "text": "Fish and chips", "length": 0, "short": "Fish and chips" }
+]

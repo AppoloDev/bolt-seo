@@ -43,8 +43,8 @@ class SeoRobotsDropdownTest extends TestCase
         ));
         $twig->addFunction(new TwigFunction('seoDefaultRobots', static fn (): string => $defaultRobots));
         $twig->addFunction(new TwigFunction('seoGetConfig', static fn (): array => []));
-        $twig->addFunction(new TwigFunction('seoFieldDefinition', static fn (): null => null));
-        $twig->addFunction(new TwigFunction('seoFieldValue', static fn (): string => ''));
+        $twig->addFunction(new TwigFunction('seoValues', static fn (): array => []));
+        $twig->addFunction(new TwigFunction('seoPreview', static fn (): array => []));
         $twig->addFunction(new TwigFunction('canonical', static fn (): string => ''));
 
         return $twig;

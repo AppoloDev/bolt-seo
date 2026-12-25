@@ -16,18 +16,25 @@ import { JSDOM } from 'jsdom';
 
 const script = readFileSync(new URL('../../assets/seo/seo.js', import.meta.url), 'utf8');
 
+const fixture = (name) => JSON.parse(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), 'utf8'));
+
 const ISSUE_14 = 'https://github.com/AppoloDev/bolt-seo/issues/14';
 
 const EMPTY_SEO = { title: '', description: '', keywords: '', canonical: '', robots: '', og: '' };
 
 async function mount({
     seo = {},
-    descriptionField = 'fields[body]',
+    // The value of the hidden field, when it is not an object like `seo`.
+    stored = null,
+    descriptionFields = [{ input: 'fields[body]', text: '' }],
     descriptionValue = '',
+    descriptionLength = 0,
     titleValue = '',
+    // A second field in the `fields.title` setting that has no input of its own.
+    name = '',
 } = {}) {
     const dom = new JSDOM(`<!doctype html><body>
-        <input name="fields[title]">
+        <textarea name="fields[title]"></textarea>
         <textarea name="fields[body]"></textarea>
         <input name="fields[slug]">
         <input id="seofields-title">
@@ -50,16 +57,19 @@ async function mount({
 
     Object.assign(document.querySelector('.seo_snippet').dataset, {
         baseUrl: 'https://example.test/page/REPLACE',
-        baseTitle: 'Base title',
-        baseSlug: 'base-slug',
-        baseDescription: 'Base description',
-        baseTitlePostfix: ' | Site',
-        fieldTitle: 'fields[title]',
-        fieldDescription: descriptionField,
-        fieldSlug: 'fields[slug]',
         seoField: 'fields[seo]',
+        // What the Twig function seoPreview() returns.
+        preview: JSON.stringify({
+            title: {
+                fields: [{ input: 'fields[title]', text: titleValue }, { input: 'fields[name]', text: name }],
+                default: 'Site',
+                postfix: ' | Site',
+            },
+            description: { fields: descriptionFields, default: 'Site description', length: descriptionLength },
+            slug: { fields: [{ input: 'fields[slug]', text: 'record-slug' }], default: 'default-title' },
+        }),
     });
-    document.querySelector('[name="fields[seo]"]').value = JSON.stringify(storedSeo);
+    document.querySelector('[name="fields[seo]"]').value = stored ?? JSON.stringify(storedSeo);
     for (const key of Object.keys(EMPTY_SEO)) {
         document.querySelector(`#seofields-${key}`).value = storedSeo[key] ?? '';
     }
@@ -97,15 +107,15 @@ async function mount({
 
 // --- initial render ------------------------------------------------------------
 
-test('shows the base title with the postfix, the base description and the URL with the base slug', async () => {
+test('shows what a page without any text gets: the site name without a postfix, and the site description', async () => {
     const page = await mount();
 
-    assert.equal(page.preview.title(), 'Base title | Site');
-    assert.equal(page.preview.description(), 'Base description');
-    assert.equal(page.preview.url(), 'https://example.test/page/base-slug');
+    assert.equal(page.preview.title(), 'Site');
+    assert.equal(page.preview.description(), 'Site description');
+    assert.equal(page.preview.url(), 'https://example.test/page/record-slug');
 });
 
-test('shows the stored SEO title and description instead of the base values', async () => {
+test('shows the stored SEO title and description instead of the defaults', async () => {
     const page = await mount({ seo: { title: 'SEO title', description: 'SEO description' } });
 
     assert.equal(page.preview.title(), 'SEO title | Site');
@@ -114,11 +124,11 @@ test('shows the stored SEO title and description instead of the base values', as
 
 // An import or an API write can store SEO data without every key, or with null.
 for (const missing of [undefined, null]) {
-    test(`shows the base title and description when the stored ones are ${missing}`, async () => {
+    test(`shows the defaults when the stored ones are ${missing}`, async () => {
         const page = await mount({ seo: { title: missing, description: missing } });
 
-        assert.equal(page.preview.title(), 'Base title | Site');
-        assert.equal(page.preview.description(), 'Base description');
+        assert.equal(page.preview.title(), 'Site');
+        assert.equal(page.preview.description(), 'Site description');
     });
 }
 
@@ -221,12 +231,12 @@ test('clearing the SEO description shows the description field instead', async (
     assert.equal(page.preview.description(), 'Teaser text');
 });
 
-test('clearing the SEO description shows the base description when the description field is empty', async () => {
+test('clearing the SEO description shows the default description when the description field is empty', async () => {
     const page = await mount({ seo: { description: 'SEO description' } });
 
     page.type('#seofields-description', '');
 
-    assert.equal(page.preview.description(), 'Base description');
+    assert.equal(page.preview.description(), 'Site description');
 });
 
 test('shows a rich-text description field as plain text, not as HTML markup', async () => {
@@ -242,15 +252,15 @@ test('decodes HTML entities from a rich-text description field', async () => {
 
     page.type('#seofields-description', '');
 
-    assert.equal(page.preview.description(), 'Fish\u00a0and chips & peas');
+    assert.equal(page.preview.description(), 'Fish and chips & peas');
 });
 
-test('shows the base description when the description field holds only empty editor markup', async () => {
+test('shows the default description when the description field holds only empty editor markup', async () => {
     const page = await mount({ seo: { description: 'SEO description' }, descriptionValue: '<p><br></p>' });
 
     page.type('#seofields-description', '');
 
-    assert.equal(page.preview.description(), 'Base description');
+    assert.equal(page.preview.description(), 'Site description');
 });
 
 test('shows the title field as plain text', async () => {
@@ -270,13 +280,13 @@ test('does not store the stripped description field in the SEO data', async () =
 });
 
 test('works when no content field is mapped to the description', async () => {
-    const page = await mount({ descriptionField: '' });
+    const page = await mount({ descriptionFields: [] });
 
     page.type('#seofields-description', 'SEO description');
     assert.equal(page.preview.description(), 'SEO description');
 
     page.type('#seofields-description', '');
-    assert.equal(page.preview.description(), 'Base description');
+    assert.equal(page.preview.description(), 'Site description');
 });
 
 test('typing in the slug field updates the preview URL', async () => {
@@ -286,6 +296,63 @@ test('typing in the slug field updates the preview URL', async () => {
 
     assert.equal(page.preview.url(), 'https://example.test/page/new-slug');
 });
+
+// --- the same text as on the page ----------------------------------------------
+
+for (const { name, html, text } of fixture('plain-text')) {
+    test(`shows a content field as the page does: ${name}`, async () => {
+        const page = await mount();
+
+        page.type('[name="fields[title]"]', html);
+        page.type('[name="fields[body]"]', html);
+
+        assert.equal(page.preview.title(), text === '' ? 'Site' : `${text} | Site`);
+        assert.equal(page.preview.description(), text === '' ? 'Site description' : text);
+    });
+}
+
+for (const { name, text, length, short } of fixture('shorten')) {
+    test(`shortens the description as the page does: ${name}`, async () => {
+        const page = await mount({ descriptionLength: length });
+
+        page.type('#seofields-description', text);
+
+        assert.equal(page.preview.description(), short);
+        assert.equal(page.storedSeo().description, text);
+    });
+}
+
+test('shows the next configured field when the first one is empty', async () => {
+    const page = await mount({ titleValue: '', name: 'Real name' });
+    assert.equal(page.preview.title(), 'Real name | Site');
+
+    page.type('[name="fields[title]"]', 'Record title');
+    assert.equal(page.preview.title(), 'Record title | Site');
+
+    page.type('[name="fields[title]"]', '');
+    assert.equal(page.preview.title(), 'Real name | Site');
+});
+
+test('keeps the text after a less-than sign when it stores a value', async () => {
+    const page = await mount();
+
+    page.type('#seofields-title', 'Is x<y?');
+
+    assert.equal(page.storedSeo().title, 'Is x<y?');
+});
+
+// Seo.php reads such a value as "no SEO data", so an import can have left it there.
+for (const stored of ['null', '5', '"text"', '["title"]']) {
+    test(`stores edits when the stored value is ${stored}`, async () => {
+        const page = await mount({ stored, titleValue: 'Record title' });
+        assert.equal(page.preview.title(), 'Record title | Site');
+
+        page.type('#seofields-title', 'SEO title');
+
+        assert.equal(page.preview.title(), 'SEO title | Site');
+        assert.deepEqual(page.storedSeo(), { title: 'SEO title' });
+    });
+}
 
 // --- known bugs ------------------------------------------------------------------
 

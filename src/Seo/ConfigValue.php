@@ -45,6 +45,17 @@ final class ConfigValue
     }
 
     /**
+     * The data of a `seo` field. The editor's script maintains the JSON, but fixtures, imports and
+     * API writes can store anything: whatever is no map or list means that there is no SEO data.
+     *
+     * @return array<mixed>
+     */
+    public static function json(mixed $value): array
+    {
+        return is_string($value) ? self::array(json_decode($value, true)) : [];
+    }
+
+    /**
      * The content field names configured under `fields.<name>`, e.g.
      * `title: ['title', 'name']`. A single name (`title: title`) is accepted too.
      * Entries that are not text are skipped, and anything other than a list or a

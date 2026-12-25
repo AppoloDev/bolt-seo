@@ -4,6 +4,7 @@
          bootstrap="vendor/autoload.php"
          colors="true"
          cacheDirectory=".phpunit.cache"
+         failOnDeprecation="true"
          failOnWarning="true"
          failOnNotice="true">
     <testsuites>
@@ -11,9 +12,13 @@
             <directory>tests</directory>
         </testsuite>
     </testsuites>
-    <source>
+    <!-- Symfony silences its deprecations. Fail on those that this extension causes itself. -->
+    <source ignoreSuppressionOfDeprecations="true" ignoreIndirectDeprecations="true">
         <include>
             <directory>src</directory>
         </include>
+        <deprecationTrigger>
+            <function>trigger_deprecation</function>
+        </deprecationTrigger>
     </source>
 </phpunit>

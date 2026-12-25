@@ -1,27 +1,19 @@
+// plainText() and shorten() do what src/Seo/PlainText.php does for the page. The cases in
+// tests/fixtures are checked against both.
+const BLOCK_TAGS = /<(?=\/?(?:address|article|aside|blockquote|br|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul)\b)/gi;
+const TAGS = /<!--[\s\S]*?-->|<\/?[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>|<\/?[a-z][^<>]*>/gi;
+
 class SeoSnippet {
     constructor(container) {
         this.container = container;
-        this.defaultsData = {
-            title: this.container.dataset.baseTitle,
-            url: this.container.dataset.baseUrl,
-            description: this.container.dataset.baseDescription,
-            slug: this.container.dataset.baseSlug,
-        };
-        // The server resolves the title postfix (separator + postfix/sitename) exactly
-        // like the live <title>. Append it to the preview title so the snippet matches
-        // what the extension actually renders in the browser.
-        this.titlePostfix = this.container.dataset.baseTitlePostfix || '';
+        // The record's own fields, in the order in which they are tried, and what the page shows
+        // when they are all empty. See SeoExtension::seoPreview().
+        this.preview = JSON.parse(container.dataset.preview);
         this.targetElements = {
             url: document.querySelector('.seo_snippet span.url'),
             title: document.querySelector('.seo_snippet .title'),
             description: document.querySelector('.seo_snippet .description')
         };
-
-        this.inputs = {
-            title: document.querySelector(`[name="${this.container.dataset.fieldTitle}"]`),
-            slug: document.querySelector(`[name="${this.container.dataset.fieldSlug}"]`),
-            description: document.querySelector(`[name="${this.container.dataset.fieldDescription}"]`),
-        }
 
         this.seoFieldsInputs = {
             title: document.querySelector('#seofields-title'),
@@ -33,23 +25,12 @@ class SeoSnippet {
         }
 
         this.seoField = document.querySelector(`[name="${this.container.dataset.seoField}"]`);
-        this.seoData = JSON.parse(this.seoField.value);
+        // An import can have stored `null`, a number or a list. The page ignores those as well.
+        const stored = JSON.parse(this.seoField.value);
+        this.seoData = stored !== null && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
 
-        this.init();
+        this.render();
         this.initEvents();
-    }
-
-    init() {
-        const defaultsData = Object.assign({}, this.defaultsData);
-        if(this.seoData.title) {
-            defaultsData.title = this.seoData.title;
-        }
-        if(this.seoData.description) {
-            defaultsData.description = this.seoData.description;
-        }
-        this.targetElements.title.textContent = defaultsData.title + this.titlePostfix;
-        this.targetElements.url.textContent = defaultsData.url.replace('REPLACE', defaultsData.slug);
-        this.targetElements.description.textContent = defaultsData.description;
     }
 
     initEvents() {
@@ -58,67 +39,51 @@ class SeoSnippet {
         // physical key presses, but also paste, browser autofill, and programmatic
         // updates (e.g. automated form filling), all of which fire `input` but not
         // `keyup`.
-        if (this.inputs.title) {
-            this.inputs.title.addEventListener('input', (e) => {
-                this.changeTarget('title');
-            });
-        }
-
-        if (this.inputs.description) {
-            this.inputs.description.addEventListener('input', (e) => {
-                this.changeTarget('description');
-            });
-        }
-
-        if (this.inputs.slug) {
-            this.inputs.slug.addEventListener('input', (e) => {
-                const defaultsData = Object.assign({}, this.defaultsData);
-                this.targetElements.url.textContent = defaultsData.url.replace('REPLACE', this.inputs.slug.value);
-            });
-        }
+        Object.values(this.preview).forEach(({ fields }) => fields.forEach((field) => {
+            field.element = document.querySelector(`[name="${field.input}"]`);
+            if (field.element) {
+                field.element.addEventListener('input', () => this.render());
+            }
+        }));
 
         Object.keys(this.seoFieldsInputs).forEach((key) => {
             // `robots` is a <select>; the rest are text inputs/areas. `change`
             // covers selects, `input` covers all text edits including paste/autofill.
             const eventName = key === 'robots' ? 'change' : 'input';
 
-            this.seoFieldsInputs[key].addEventListener(eventName, (e) => {
-                this.changeTarget(key);
+            this.seoFieldsInputs[key].addEventListener(eventName, () => {
+                this.seoData[key] = this.stripHtml(this.seoFieldsInputs[key].value);
+                this.persist();
+                this.render();
             });
         })
     }
 
-    changeTarget(field) {
-        const seoFieldValue = this.seoFieldsInputs[field]
-            ? this.stripHtml(this.seoFieldsInputs[field].value)
-            : '';
+    render() {
+        const { title, description, slug } = this.preview;
 
-        if (field === 'title' || field === 'description') {
-            // The content field is often a rich-text field, so show it as plain
-            // text, like the server does. Empty editor markup (`<p><br></p>`)
-            // then counts as empty too.
-            const contentValue = this.inputs[field] ? this.stripHtml(this.inputs[field].value) : '';
+        // The postfix belongs to a title of the page's own. The default is a whole title.
+        const ownTitle = this.plainText(this.seoFieldsInputs.title.value) || this.contentText(title);
+        this.targetElements.title.textContent = ownTitle ? ownTitle + title.postfix : title.default;
 
-            let value;
-            if (
-                contentValue.length > 0 &&
-                seoFieldValue.length === 0
-            ) {
-                value = contentValue;
-            } else if (seoFieldValue.length > 0) {
-                value = seoFieldValue;
-            } else {
-                value = this.defaultsData[field];
+        const ownDescription = this.plainText(this.seoFieldsInputs.description.value) || this.contentText(description);
+        this.targetElements.description.textContent = this.shorten(ownDescription || description.default, description.length);
+
+        this.targetElements.url.textContent = this.container.dataset.baseUrl
+            .replace('REPLACE', () => this.contentText(slug) || slug.default);
+    }
+
+    // The first of the record's fields that has a text. A field without an input in the form
+    // keeps the text that the server read.
+    contentText({ fields }) {
+        for (const { element, text } of fields) {
+            const value = element ? this.plainText(element.value) : text;
+            if (value) {
+                return value;
             }
-
-            // The postfix only applies to the title, never the description.
-            this.targetElements[field].textContent = field === 'title'
-                ? value + this.titlePostfix
-                : value;
         }
 
-        this.seoData[field] = seoFieldValue;
-        this.persist();
+        return '';
     }
 
     // Strips HTML from every field on save (not just the edited one), so legacy
@@ -137,8 +102,33 @@ class SeoSnippet {
     // Removes all HTML tags from a value (and decodes entities) using an inert
     // document, so stored SEO data stays plain text. DOMParser does not execute
     // scripts or load resources, unlike assigning to a detached element's innerHTML.
+    // It would drop the end of `x<y`, so what is no tag is encoded first.
     stripHtml(value) {
-        return new DOMParser().parseFromString(value, 'text/html').body.textContent || '';
+        const text = value.replace(TAGS, '').replace(/</g, '&lt;');
+
+        return new DOMParser().parseFromString(text, 'text/html').body.textContent || '';
+    }
+
+    // The text of a value on one line. The tag of a paragraph or a line break separates words.
+    plainText(value) {
+        return this.stripHtml(value.replace(BLOCK_TAGS, ' <')).replace(/[\s\p{Cc}]+/gu, ' ').trim();
+    }
+
+    // Cuts at `length` characters, the ellipsis included, without leaving one or two letters of a
+    // word. 0 means no limit.
+    shorten(text, length) {
+        const characters = [...text];
+        if (length <= 0 || characters.length <= length) {
+            return text;
+        }
+
+        const short = characters.slice(0, length - 1);
+        const lastSpace = short.lastIndexOf(' ');
+        if (lastSpace !== -1 && characters[length - 1] !== ' ' && short.length - lastSpace < 3) {
+            short.length = lastSpace;
+        }
+
+        return short.join('') + '…';
     }
 }
 

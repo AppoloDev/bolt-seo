@@ -1,0 +1,18 @@
+[
+    { "name": "paragraphs", "html": "<p>First sentence.</p><p>Second sentence.</p>", "text": "First sentence. Second sentence." },
+    { "name": "lines", "html": "Opening hours\nMonday to Friday\r\nand Sunday", "text": "Opening hours Monday to Friday and Sunday" },
+    { "name": "list items", "html": "<ul><li>Fast</li><li>Cheap</li></ul>", "text": "Fast Cheap" },
+    { "name": "line break", "html": "One<br>two<br/>three", "text": "One two three" },
+    { "name": "headings and tables", "html": "<h2>Prices</h2><table><tr><td>Small</td><td>10</td></tr></table>", "text": "Prices Small 10" },
+    { "name": "tag inside a word", "html": "S<b>EO</b> for <em>B</em>olt", "text": "SEO for Bolt" },
+    { "name": "less-than sign before a number", "html": "I <3 cats", "text": "I <3 cats" },
+    { "name": "less-than sign between words", "html": "Is 1 < 2 and x<y?", "text": "Is 1 < 2 and x<y?" },
+    { "name": "encoded less-than sign", "html": "<p>Ready in &lt;5 minutes, no oven needed.</p>", "text": "Ready in <5 minutes, no oven needed." },
+    { "name": "encoded tag", "html": "<p>Use the &lt;title&gt; tag</p>", "text": "Use the <title> tag" },
+    { "name": "entities", "html": "<p>Fish&nbsp;and chips &amp; peas</p>", "text": "Fish and chips & peas" },
+    { "name": "comment", "html": "Before<!-- not > shown -->after", "text": "Beforeafter" },
+    { "name": "greater-than sign in an attribute", "html": "<a title=\"a > b\" href='/x'>Link</a>", "text": "Link" },
+    { "name": "apostrophe in broken markup", "html": "<b it's>bold</b>", "text": "bold" },
+    { "name": "empty editor markup", "html": "<p><br></p>", "text": "" },
+    { "name": "only a space", "html": "<p>&nbsp;</p>", "text": "" }
+]

@@ -7,13 +7,11 @@ namespace Appolo\BoltSeo\Twig;
 use Appolo\BoltSeo\Extension;
 use Appolo\BoltSeo\Seo\ConfigValue;
 use Appolo\BoltSeo\Seo\ContentField;
+use Appolo\BoltSeo\Seo\SiteDefaults;
 use Bolt\Configuration\Config;
-use Bolt\Configuration\Content\ContentType;
 use Bolt\Entity\Content;
-use Bolt\Entity\Field;
 use Bolt\Extension\ExtensionInterface;
 use Bolt\Extension\ExtensionRegistry;
-use Bolt\Utils\Html;
 use Illuminate\Support\Collection;
 use RuntimeException;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -33,9 +31,8 @@ class SeoExtension extends AbstractExtension
     {
         return [
             new TwigFunction('seoGetConfig', $this->seoGetConfig(...)),
-            new TwigFunction('seoFieldValue', $this->seoFieldValue(...)),
-            new TwigFunction('seoFieldDefinition', $this->seoFieldDefinition(...)),
-            new TwigFunction('seoField', $this->seoField(...)),
+            new TwigFunction('seoValues', $this->seoValues(...)),
+            new TwigFunction('seoPreview', $this->seoPreview(...)),
             new TwigFunction('seoDefaultRobots', $this->seoDefaultRobots(...)),
         ];
     }
@@ -60,87 +57,72 @@ class SeoExtension extends AbstractExtension
         return $robots !== '' ? $robots : 'index, follow';
     }
 
-    public function seoField(Content $content, string $field): ?string
+    /**
+     * The stored values for the inputs of the editor, read like the page reads them.
+     *
+     * @return array<string, string>
+     */
+    public function seoValues(mixed $value): array
     {
-        $field = ContentField::getField($content, $this->fieldNames($field));
+        $stored = ConfigValue::json($value);
 
-        if (! $field instanceof Field) {
-            return null;
+        $values = [];
+        foreach (['title', 'description', 'keywords', 'canonical', 'robots', 'og'] as $key) {
+            $values[$key] = ConfigValue::string($stored[$key] ?? null) ?? '';
         }
 
-        // Decode entities and collapse whitespace like Seo::cleanUp() does: the
-        // snippet preview shows this text, and Twig escapes it again when it is
-        // rendered. A decoded `&nbsp;` becomes a normal space, as on the live page;
-        // inside an HTML attribute, Bolt's Vue editor would otherwise turn it back
-        // into the literal text `&nbsp;`.
-        $text = html_entity_decode(Html::trimText($field->__toString(), 300), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-
-        return preg_replace('/\s+/u', ' ', $text) ?? $text;
-    }
-
-    public function seoFieldValue(Content $content, string $field): string
-    {
-        switch ($field) {
-            case 'slug':
-                $seoField = $this->seoField($content, 'slug');
-
-                return $seoField ?: $this->translator->trans('default-title');
-            case 'title':
-                $seoField = $this->seoField($content, 'title');
-
-                return $seoField ?: $this->translator->trans('Default title');
-            case 'description':
-                $description = '
-                    Lorem ipsum dolor sit amet, consectetur adipiscing elit.
-                    Sed cursus purus lacus, eget commodo quam finibus luctus. Aliquam odio nibh, commodo sit amet dui in.
-                ';
-                $seoField = $this->seoField($content, 'description');
-
-                return $seoField ?: $description;
-            case 'postfix':
-                // Mirror Seo::postfixTitle() exactly so the admin preview matches the
-                // live <title>: an empty separator falls back to `|` (not `-`), and an
-                // empty postfix falls back to the sitename. When the resolved postfix
-                // is empty (no postfix and no sitename) the separator is omitted too —
-                // there is nothing to separate.
-                $titlePostfix = $this->getExtensionConfig()->get('title_postfix');
-                if ($titlePostfix !== false) {
-                    // Like Seo::postfixTitle(): a postfix or sitename that is not text
-                    // means no postfix.
-                    $titlePostfix = ConfigValue::string(
-                        $titlePostfix !== '' ? $titlePostfix : $this->config->get('general/sitename')
-                    );
-
-                    if ($titlePostfix === null || $titlePostfix === '') {
-                        return '';
-                    }
-
-                    // A separator that is not text is left out, like in Seo::postfixTitle().
-                    $titleSeparator = ConfigValue::string($this->getExtensionConfig()->get('title_separator'));
-                    if ($titleSeparator === '') {
-                        $titleSeparator = '|';
-                    }
-
-                    return " {$titleSeparator} {$titlePostfix}";
-                }
-
-                return '';
-        }
-
-        return '';
-    }
-
-    public function seoFieldDefinition(Content $content, string $field): ?ContentType
-    {
-        return ContentField::getFieldDefinition($content, $this->fieldNames($field));
+        return $values;
     }
 
     /**
-     * @return array<int, string>
+     * What seo.js needs to show the title and the description that the page will have: the record's
+     * own fields in the order in which they are tried, and what is used when all are empty.
+     *
+     * @return array<string, array<string, mixed>>
      */
-    private function fieldNames(string $field): array
+    public function seoPreview(Content $content): array
     {
-        return ConfigValue::fieldNames($this->getExtensionConfig()->get('fields'), $field);
+        $config = $this->getExtensionConfig();
+        $defaults = new SiteDefaults($config, $this->config);
+        // A singleton is shown on the route of a listing, where the name of the content type is
+        // the title.
+        $definition = $content->getDefinition();
+        $listing = $definition?->get('singleton') === true ? $definition : null;
+
+        return [
+            'title' => [
+                'fields' => $this->previewFields($content, 'title'),
+                'default' => $defaults->title($listing),
+                'postfix' => $defaults->titlePostfix(),
+            ],
+            'description' => [
+                'fields' => $this->previewFields($content, 'description'),
+                'default' => $defaults->description(),
+                'length' => $defaults->length('description_length'),
+            ],
+            'slug' => [
+                'fields' => $this->previewFields($content, 'slug'),
+                'default' => $this->translator->trans('default-title'),
+            ],
+        ];
+    }
+
+    /**
+     * @return list<array{input: string, text: string}>
+     */
+    private function previewFields(Content $content, string $key): array
+    {
+        $fields = [];
+        foreach (ConfigValue::fieldNames($this->getExtensionConfig()->get('fields'), $key) as $name) {
+            if ($content->hasField($name) || ContentField::isDefined($content, $name)) {
+                $fields[] = [
+                    'input' => "fields[{$name}]",
+                    'text' => ContentField::text($content, $name),
+                ];
+            }
+        }
+
+        return $fields;
     }
 
     private function getExtension(): ExtensionInterface

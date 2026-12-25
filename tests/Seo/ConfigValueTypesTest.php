@@ -279,30 +279,30 @@ class ConfigValueTypesTest extends SeoTestCase
         self::assertSame($expected === '' ? 'Fish and chips' : "Fish and chips | {$expected}", $seo->title());
     }
 
-    // --- record extras image ------------------------------------------------
+    // --- first image of the record ------------------------------------------------
 
     /**
      * @return array<string, array{mixed, string}>
      */
-    public static function extrasImageProvider(): array
+    public static function firstImageProvider(): array
     {
         return [
-            'url' => [['url' => '/files/fish.jpg'], '/files/fish.jpg'],
-            'numeric url' => [['url' => 2024], '2024'],
-            'no url' => [['alt' => 'Fish and chips'], ''],
-            'url is not text' => [['url' => true], ''],
+            'path' => [['path' => '/files/fish.jpg'], 'http://localhost/files/fish.jpg'],
+            'numeric path' => [['path' => 2024], 'http://localhost/2024'],
+            'no path' => [['alt' => 'Fish and chips'], ''],
+            'path is not text' => [['path' => true], ''],
             'image is not a map' => ['/files/fish.jpg', ''],
         ];
     }
 
     /**
-     * The last fallback for the image. A missing url or one that is not text used
+     * The last fallback for the image. A missing path or one that is not text used
      * to be a TypeError.
      */
-    #[DataProvider('extrasImageProvider')]
-    public function testRecordExtrasImage(mixed $image, string $expected): void
+    #[DataProvider('firstImageProvider')]
+    public function testFirstImageOfTheRecord(mixed $image, string $expected): void
     {
-        $seo = $this->makeSeo('record', record: $this->record([], ['image' => $image]));
+        $seo = $this->makeSeo('record', record: $this->record([], $image));
 
         self::assertSame($expected, $seo->image());
     }

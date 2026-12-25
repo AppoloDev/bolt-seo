@@ -49,7 +49,7 @@ class SeoOgTypePlaceholderTest extends TestCase
             static fn (string $text, array $parameters = []): string => strtr($text, $parameters),
             ['is_safe' => ['html']]
         ));
-        foreach (['seoGetConfig', 'seoDefaultRobots', 'seoFieldDefinition', 'seoFieldValue', 'canonical'] as $name) {
+        foreach (['seoGetConfig', 'seoDefaultRobots', 'seoValues', 'seoPreview', 'canonical'] as $name) {
             $twig->addFunction(new TwigFunction($name, static fn (): string => ''));
         }
 

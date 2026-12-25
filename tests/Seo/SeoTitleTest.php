@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Appolo\BoltSeo\Tests\Seo;
 
+use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -90,14 +92,21 @@ class SeoTitleTest extends SeoTestCase
         self::assertSame('About Us SEO', $seo->title());
     }
 
-    public function testTaxonomyUsesTranslatedOverviewLabel(): void
+    /**
+     * Bolt has a second route for a site with several languages.
+     */
+    #[TestWith(['taxonomy'])]
+    #[TestWith(['taxonomy_locale'])]
+    public function testTaxonomyUsesTranslatedOverviewLabel(string $route): void
     {
         $translator = $this->createMock(TranslatorInterface::class);
-        $translator->method('trans')->willReturn('Overview for news');
+        $translator->method('trans')->willReturnCallback(static fn (string $id, array $parameters): string => "Overview for '{$parameters['%slug%']}'");
+        $request = new Request(server: ['HTTP_HOST' => 'localhost']);
+        $request->attributes->add(['_route' => $route, 'taxonomyslug' => 'tags', 'slug' => 'love']);
 
-        $seo = $this->makeSeo('taxonomy', translator: $translator);
+        $seo = $this->makeSeo($route, translator: $translator, request: $request);
 
-        self::assertSame('Overview for news', $seo->title());
+        self::assertSame("Overview for 'love'", $seo->title());
     }
 
     public function testRecordUsesSeoFieldTitle(): void

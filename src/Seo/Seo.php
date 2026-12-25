@@ -7,9 +7,8 @@ namespace Appolo\BoltSeo\Seo;
 use Bolt\Configuration\Config;
 use Bolt\Configuration\Content\ContentType;
 use Bolt\Entity\Content;
-use Bolt\Entity\Field;
+use Bolt\Twig\ContentExtension;
 use Bolt\Twig\HtmlExtension;
-use Bolt\Utils\Html;
 use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -36,6 +35,14 @@ class Seo
     /** @var array<mixed> */
     protected array $seoData = [];
 
+    /** The route without the suffix that Bolt gives to the localized one, like `listing_locale`. */
+    private readonly string $baseRoute;
+
+    private readonly SiteDefaults $defaults;
+
+    /** @var array<string, string> the record's fields as plain text, by name */
+    private array $fieldTexts = [];
+
     /**
      * @param Collection<string, mixed> $config
      */
@@ -55,51 +62,39 @@ class Seo
         // A `_route` that is not text is treated as no route, like a 404 page.
         $routeType = $this->request->attributes->get('_route');
         $this->routeType = is_string($routeType) ? $routeType : null;
+        $this->baseRoute = (string) preg_replace('/_locale$/', '', $this->routeType ?? '');
+        $this->defaults = new SiteDefaults($config, $boltConfig);
     }
 
     public function initialize(): void
     {
-        if (! $this->defaultsOverride && isset($this->config['override_default'])) {
-            $overrides = ConfigValue::array($this->config['override_default']);
-            // Without a matched route, PHP looked up a null key as '', so keep that.
-            $routeKey = $this->routeType ?? '';
-            if (isset($overrides[$routeKey])) {
-                // An override entry that is not a map (e.g. `homepage: 'Home'`) sets nothing.
-                $this->defaultsOverride = $this->resolveLocaleOverride(ConfigValue::array($overrides[$routeKey]));
-            } elseif (in_array($this->routeType, ['listing', 'listing_locale'], true)) {
-                $slug = $this->request->get('contentTypeSlug');
-                if (is_string($slug) && isset($overrides[$slug])) {
-                    $this->defaultsOverride = $this->resolveLocaleOverride(ConfigValue::array($overrides[$slug]));
-                }
-            } elseif (is_string($this->routeType) && str_ends_with($this->routeType, '_locale')) {
-                // Localized routes are named `<route>_locale` (e.g. `homepage_locale`).
-                // Fall back to the base route key so a single `homepage` override (with an
-                // optional `locales:` block) covers both the default and localized pages.
-                $baseRoute = mb_substr($this->routeType, 0, -mb_strlen('_locale'));
-                if (isset($overrides[$baseRoute])) {
-                    $this->defaultsOverride = $this->resolveLocaleOverride(ConfigValue::array($overrides[$baseRoute]));
+        // Every value is a route parameter. Without a content type slug there is no content type
+        // to name the page after.
+        $slug = $this->baseRoute === 'listing' ? $this->request->attributes->get('contentTypeSlug') : null;
+        $slug = is_string($slug) ? $slug : null;
+
+        if (! $this->defaultsOverride) {
+            $overrides = ConfigValue::array($this->config->get('override_default'));
+            // The first key that exists counts: the exact route, the content type slug of a
+            // listing, and the route without `_locale`, so that one `homepage` entry (with an
+            // optional `locales:` block) covers the default and the localized pages.
+            foreach (array_filter([$this->routeType ?? '', $slug, $this->baseRoute], is_string(...)) as $key) {
+                if (isset($overrides[$key])) {
+                    // An entry that is not a map (e.g. `homepage: 'Home'`) sets nothing.
+                    $this->defaultsOverride = $this->resolveLocaleOverride(ConfigValue::array($overrides[$key]));
+                    break;
                 }
             }
         }
 
-        switch ($this->routeType) {
-            case 'listing':
-            case 'listing_locale':
-                // Without a content type slug there is no content type to name the page after.
-                $contentTypeSlug = $this->request->get('contentTypeSlug');
-                $this->contentType = is_string($contentTypeSlug) ? $this->boltConfig->getContentType($contentTypeSlug) : null;
-                // A singleton content type is served on the listing route (its slug
-                // equals the content type slug), but it renders a single record and
-                // exposes a `record` global just like a detail route. Honour that
-                // record's own SEO field instead of only the content type defaults.
-                // Real collection listings expose `records` (plural), not `record`,
-                // so they are unaffected and keep using the content type name.
-                $this->loadRecordSeoFromTwig();
-                break;
-            default:
-                $this->loadRecordSeoFromTwig();
-                break;
+        if ($slug !== null) {
+            $this->contentType ??= $this->boltConfig->getContentType($slug);
         }
+
+        // Also on a listing: Bolt serves a singleton on that route. It renders one record and has a
+        // `record` global, just like a detail page. A real listing has `records`, so it keeps the
+        // name of the content type.
+        $this->loadRecordSeoFromTwig();
     }
 
     private function loadRecordSeoFromTwig(): void
@@ -116,135 +111,70 @@ class Seo
         }
 
         $this->record = $record;
-        $field = $this->getSeoField($record);
-
-        // The `seo` field holds a raw JSON string maintained by the editor's
-        // JavaScript, but nothing guarantees that: fixtures, imports and API writes
-        // can store anything. Anything that does not decode to an array degrades to
-        // "no SEO data" so the normal fallback chain runs instead of fataling.
-        $decoded = $field instanceof Field && $field->__toString()
-            ? json_decode($field->__toString(), true)
-            : [];
-
-        $this->seoData = is_array($decoded) ? $decoded : [];
+        $this->seoData = $record->hasField('seo') ? ConfigValue::json($record->getField('seo')->__toString()) : [];
     }
 
     public function title(): string
     {
         $this->initialize();
 
-        $overrideTitle = $this->overrideValue('title');
-        if ($overrideTitle !== '') {
-            return $this->cleanUp($overrideTitle . $this->postfixTitle());
+        $title = PlainText::fromHtml($this->overrideValue('title'));
+
+        if ($title === '' && $this->baseRoute === 'taxonomy') {
+            $title = PlainText::fromHtml($this->translator->trans('general.phrase.overview-for', [
+                '%slug%' => $this->request->attributes->get('slug'),
+            ]));
         }
 
-        switch ($this->routeType) {
-            case 'listing':
-            case 'listing_locale':
-                // A singleton rendered on the listing route carries its own SEO
-                // field and title; prefer those before falling back to the content
-                // type name (which is all a real collection listing has).
-                $seoTitle = $this->seoValue('title');
-                if ($seoTitle !== '') {
-                    return $this->cleanUp($seoTitle . $this->postfixTitle());
-                }
-
-                if ($this->record) {
-                    $field = $this->getField($this->record, 'title');
-                    if ($field instanceof Field && $field->__toString() !== '') {
-                        return $this->cleanUp($field->__toString() . $this->postfixTitle());
-                    }
-                }
-
-                if ($this->contentType) {
-                    // A name that is not text counts as empty, as a missing name always did.
-                    return $this->cleanUp(
-                        ConfigValue::string($this->contentType->get('name')) . $this->postfixTitle()
-                    );
-                }
-                break;
-            case 'taxonomy':
-                return $this->cleanUp(
-                    $this->translator->trans(
-                        'general.phrase.overview-for',
-                        [
-                            '%slug%' => $this->request->get('slug'),
-                        ]
-                    ) . $this->postfixTitle()
-                );
-            default:
-                $seoTitle = $this->seoValue('title');
-                if ($seoTitle !== '') {
-                    return $this->cleanUp($seoTitle . $this->postfixTitle());
-                }
-
-                if ($this->record) {
-                    $field = $this->getField($this->record, 'title');
-                    if ($field instanceof Field && $field->__toString() !== '') {
-                        return $this->cleanUp($field->__toString() . $this->postfixTitle());
-                    }
-                }
-                break;
+        if ($title === '') {
+            $title = PlainText::fromHtml($this->seoValue('title'));
         }
 
-        $defaultTitle = $this->defaultValue('title');
-        if ($defaultTitle !== '') {
-            return $this->cleanUp($defaultTitle);
+        if ($title === '') {
+            $title = $this->fieldText('title');
         }
 
-        // Bolt's sitename and payoff are read like this extension's config: a number
-        // (`sitename: 2024`) is text, and anything else that is not text is empty.
-        // A number used to be a TypeError.
-        return $this->cleanUp(ConfigValue::string($this->boltConfig->get('general/sitename')));
+        return $title !== ''
+            ? $title . $this->defaults->titlePostfix()
+            : $this->defaults->title($this->contentType);
     }
 
     public function description(): string
     {
         $this->initialize();
 
-        $description = $this->overrideValue('description');
-        if ($description !== '') {
-            return $this->trimDescription($description);
+        $description = PlainText::fromHtml($this->overrideValue('description'));
+
+        if ($description === '') {
+            $description = PlainText::fromHtml($this->seoValue('description'));
         }
 
-        $description = $this->seoValue('description');
-        if ($description !== '') {
-            return $this->trimDescription($this->cleanUp($description));
+        if ($description === '') {
+            $description = $this->fieldText('description');
         }
 
-        if ($this->record) {
-            $field = $this->getField($this->record, 'description');
-            if ($field instanceof Field && $field->__toString() !== '') {
-                $description = $this->cleanUp($field->__toString());
-                return $this->trimDescription($description);
-            }
+        if ($description === '') {
+            $description = $this->defaults->description();
         }
 
-        $description = $this->defaultValue('description');
-        if ($description !== '') {
-            $description = $this->cleanUp($description);
-        } else {
-            $description = $this->cleanUp(ConfigValue::string($this->boltConfig->get('general/payoff')));
-        }
-
-        return $this->trimDescription($description);
+        return PlainText::shorten($description, $this->defaults->length('description_length'));
     }
 
     public function keywords(): string
     {
         $this->initialize();
 
-        $keywords = $this->overrideValue('keywords');
-        if ($keywords !== '') {
-            return $this->trimKeywords($keywords);
+        $keywords = PlainText::fromHtml($this->overrideValue('keywords'));
+
+        if ($keywords === '') {
+            $keywords = PlainText::fromHtml($this->seoValue('keywords'));
         }
 
-        $keywords = $this->seoValue('keywords');
-        if ($keywords !== '') {
-            return $this->trimKeywords($this->cleanUp($keywords));
+        if ($keywords === '') {
+            $keywords = PlainText::fromHtml($this->defaults->value('keywords'));
         }
 
-        return $this->trimKeywords($this->cleanUp($this->defaultValue('keywords')));
+        return PlainText::shorten($keywords, $this->defaults->length('keywords_length'));
     }
 
     public function ogtype(): string
@@ -258,12 +188,12 @@ class Seo
 
         $ogtype = $this->seoValue('og');
         if ($ogtype !== '') {
-            return $this->cleanUp($ogtype);
+            return PlainText::fromHtml($ogtype);
         }
 
-        $ogtype = $this->defaultValue('ogtype');
+        $ogtype = $this->defaults->value('ogtype');
         if ($ogtype !== '') {
-            return $this->cleanUp($ogtype);
+            return PlainText::fromHtml($ogtype);
         }
 
         return 'website';
@@ -280,12 +210,12 @@ class Seo
 
         $robots = $this->seoValue('robots');
         if ($robots !== '') {
-            return $this->cleanUp($robots);
+            return PlainText::fromHtml($robots);
         }
 
-        $robots = $this->defaultValue('robots');
+        $robots = $this->defaults->value('robots');
         if ($robots !== '') {
-            return $this->cleanUp($robots);
+            return PlainText::fromHtml($robots);
         }
         return 'index, follow';
     }
@@ -299,27 +229,25 @@ class Seo
             return $image;
         }
 
-        if ($this->record) {
-            $field = $this->getField($this->record, 'image');
-            if ($field instanceof Field && $field->__toString() !== '') {
-                return $this->request->getSchemeAndHttpHost() . $this->cleanUp($field->__toString());
-            }
-        }
-
-        $image = $this->defaultValue('image');
+        $image = $this->fieldText('image');
         if ($image !== '') {
-            return $this->cleanUp($image);
+            return $this->absoluteUrl($image);
         }
 
-        // getExtras() builds every link and excerpt of the record, so call it once.
-        // An extras image without a url that is text is skipped; a missing url
-        // used to be a TypeError.
-        if ($this->record instanceof Content) {
-            $extrasImage = $this->record->getExtras()['image'] ?? null;
-            $url = is_array($extrasImage) ? ConfigValue::string($extrasImage['url'] ?? null) : null;
-            if ($url !== null && $url !== '') {
-                return $url;
-            }
+        $image = $this->defaults->value('image');
+        if ($image !== '') {
+            return PlainText::fromHtml($image);
+        }
+
+        // The first image that Bolt finds in the record. `record.extras.image` is the same one,
+        // but it also builds the title, the excerpt and all links of the record.
+        if ($this->record instanceof Content && $this->twig->hasExtension(ContentExtension::class)) {
+            $image = $this->twig->getExtension(ContentExtension::class)->getImage($this->record, true);
+
+            // Not its `url`: that has the scheme and the port of the request.
+            $path = is_array($image) ? ConfigValue::string($image['path'] ?? null) ?? '' : '';
+
+            return $path !== '' ? $this->absoluteUrl($path) : '';
         }
 
         return '';
@@ -336,27 +264,43 @@ class Seo
 
         $canonical = $this->seoValue('canonical');
         if ($canonical !== '') {
-            return $this->cleanUp($canonical);
+            return PlainText::fromHtml($canonical);
         }
 
-        $canonical = $this->defaultValue('canonical');
+        $canonical = $this->defaults->value('canonical');
         if ($canonical !== '') {
-            return $this->cleanUp($canonical);
+            return PlainText::fromHtml($canonical);
         }
 
-        // Use the same URL as Bolt's <link rel="canonical">, which honours
-        // `general/canonical` and `remove_default_locale_on_canonical` and drops
-        // the query string. Bolt's Canonical service is private, so it is reached
-        // through its public `canonical()` Twig function. It returns null when no
-        // route has matched.
-        if ($this->twig->hasExtension(HtmlExtension::class)) {
-            $canonical = $this->twig->getExtension(HtmlExtension::class)->canonical();
-            if ($canonical !== null) {
-                return $canonical;
-            }
+        return $this->boltCanonical() ?? $this->request->getUri();
+    }
+
+    /**
+     * The URL in Bolt's <link rel="canonical">, which honours `general/canonical` and
+     * `remove_default_locale_on_canonical` and drops the query string. Bolt's Canonical service is
+     * private, so it is reached through its public `canonical()` Twig function. It returns null
+     * when no route has matched.
+     */
+    private function boltCanonical(): ?string
+    {
+        return $this->twig->hasExtension(HtmlExtension::class)
+            ? $this->twig->getExtension(HtmlExtension::class)->canonical()
+            : null;
+    }
+
+    /**
+     * Puts the host of the canonical URL in front of a path. The one of the request can be another
+     * name of the site, or `http` behind a proxy.
+     */
+    private function absoluteUrl(string $url): string
+    {
+        if (preg_match('~^(?:https?:)?//~i', $url) === 1) {
+            return $url;
         }
 
-        return $this->request->getUri();
+        $isCanonical = preg_match('~^https?://[^/?#]+~i', $this->boltCanonical() ?? '', $match) === 1;
+
+        return ($isCanonical ? $match[0] : $this->request->getSchemeAndHttpHost()) . (str_starts_with($url, '/') ? '' : '/') . $url;
     }
 
     public function metatags(): Markup
@@ -375,73 +319,6 @@ class Seo
 
         $html = $this->twig->render($this->templateMetas, $vars);
         return new Markup($html, 'UTF-8');
-    }
-
-    private function trimDescription(string $description): string
-    {
-        $length = $this->configLength('description_length');
-
-        return $length !== null ? Html::trimText($description, $length) : $description;
-    }
-
-    /**
-     * `keywords_length: 0` is the shipped default and means "the keywords field is
-     * disabled in the editor", not "truncate to nothing". Html::trimText() treats a
-     * length of 0 as a real limit and would chop the last character off and append
-     * an ellipsis, so only truncate when a positive limit is configured.
-     */
-    private function trimKeywords(string $keywords): string
-    {
-        $length = $this->configLength('keywords_length');
-
-        if ($length === null || $length <= 0) {
-            return $keywords;
-        }
-
-        return Html::trimText($keywords, $length);
-    }
-
-    /**
-     * Read a numeric config key defensively. Bolt copies an extension's default
-     * config to config/extensions/ exactly once and never merges it again, so a
-     * site's config file can be missing any key — an older copy, or one the user
-     * commented out. Reading such a key as an int argument would be a TypeError, so
-     * a missing or non-numeric value is treated as unset rather than duplicating
-     * config.yaml's defaults here.
-     */
-    private function configLength(string $key): ?int
-    {
-        $value = $this->config->get($key);
-
-        return is_numeric($value) ? (int) $value : null;
-    }
-
-    private function postfixTitle(): string
-    {
-        $titlePostfix = $this->config->get('title_postfix');
-        if ($titlePostfix === false) {
-            return '';
-        }
-
-        // A postfix that is not text, like `true` (which used to print `1`) or a
-        // list, means no postfix, as does a sitename that is not text.
-        $postfix = ConfigValue::string(
-            $titlePostfix !== '' ? $titlePostfix : $this->boltConfig->get('general/sitename')
-        );
-
-        // Nothing to append (no configured postfix and no sitename): omit the
-        // separator too — there is nothing to separate.
-        if ($postfix === null || $postfix === '') {
-            return '';
-        }
-
-        // A separator that is not text is left out, like a missing `title_separator`.
-        $separator = ConfigValue::string($this->config->get('title_separator'));
-        if ($separator === '') {
-            $separator = '|';
-        }
-
-        return sprintf(' %s %s', $separator, $postfix);
     }
 
     /**
@@ -480,37 +357,23 @@ class Seo
         return ConfigValue::string($this->seoData[$key] ?? null) ?? '';
     }
 
-    private function defaultValue(string $key): string
+    /**
+     * The first of the fields configured for this value that has a text. Rendering a field can be
+     * expensive (`allow_twig`), so it is done once.
+     */
+    private function fieldText(string $key): string
     {
-        return ConfigValue::string(ConfigValue::array($this->config->get('default'))[$key] ?? null) ?? '';
-    }
-
-    private function cleanUp(?string $string): string
-    {
-        if ($string === null) {
+        if ($this->record === null) {
             return '';
         }
 
-        $string = strip_tags($string);
-        // Rich-text fields store entities (`&nbsp;`, `&amp;`). Decode them, or the
-        // template escapes them a second time and `&amp;nbsp;` reaches the page.
-        $string = html_entity_decode($string, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $string = str_replace(["\r", "\n"], '', $string);
+        foreach (ConfigValue::fieldNames($this->config->get('fields'), $key) as $name) {
+            $text = $this->fieldTexts[$name] ??= ContentField::text($this->record, $name);
+            if ($text !== '') {
+                return $text;
+            }
+        }
 
-        // preg_replace() returns null on malformed UTF-8 instead of throwing, and
-        // returning that would be a TypeError. A single bad byte from a legacy
-        // import or a mangled paste must not take the page down, so fall back to
-        // the uncollapsed string.
-        return preg_replace('/\s+/u', ' ', $string) ?? $string;
-    }
-
-    private function getField(Content $content, string $field): ?Field
-    {
-        return ContentField::getField($content, ConfigValue::fieldNames($this->config->get('fields'), $field));
-    }
-
-    private function getSeoField(Content $content): ?Field
-    {
-        return ContentField::getField($content, ['seo']);
+        return '';
     }
 }
