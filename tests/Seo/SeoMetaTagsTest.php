@@ -284,7 +284,7 @@ class SeoMetaTagsTest extends SeoTestCase
 
     public function testImageFallsBackToTheFirstImageOfTheRecord(): void
     {
-        $record = $this->record([], ['url' => 'http://cdn/extra.jpg']);
+        $record = $this->record([], ['path' => 'http://cdn/extra.jpg']);
         $seo = $this->makeSeo('record', record: $record);
 
         self::assertSame('http://cdn/extra.jpg', $seo->image());
@@ -293,7 +293,7 @@ class SeoMetaTagsTest extends SeoTestCase
     public function testImageUsesTheFirstImageWhenNoImageFieldIsConfigured(): void
     {
         // `fields` has no `image` mapping -> no field to read; the record's first image still applies.
-        $record = $this->record(['title' => 'x'], ['url' => 'http://cdn/extra.jpg']);
+        $record = $this->record(['title' => 'x'], ['path' => 'http://cdn/extra.jpg']);
         $seo = $this->makeSeo('record', ['fields' => ['title' => ['title']]], record: $record);
 
         self::assertSame('http://cdn/extra.jpg', $seo->image());
@@ -523,7 +523,7 @@ class SeoMetaTagsTest extends SeoTestCase
 
     public function testEmptyDefaultImageFallsBackToTheFirstImageOfTheRecord(): void
     {
-        $record = $this->record([], ['url' => 'https://example.test/extra.jpg']);
+        $record = $this->record([], ['path' => 'https://example.test/extra.jpg']);
         $seo = $this->makeSeo('record', [
             'default' => ['title' => '', 'description' => '', 'keywords' => '', 'image' => ''],
         ], record: $record);

@@ -51,4 +51,24 @@ class ImageUrlTest extends SeoTestCase
 
         self::assertSame($expected, $this->makeSeo('record', record: $record, htmlExtension: $html)->image());
     }
+
+    /**
+     * Bolt's own `url` has the scheme and the port of the request.
+     */
+    #[DataProvider('hosts')]
+    public function testTheFirstImageOfTheRecordGetsThatHostToo(?string $canonical, string $expected): void
+    {
+        $html = $this->createMock(HtmlExtension::class);
+        $html->method('canonical')->willReturn($canonical);
+        $record = $this->record(image: ['path' => '/files/a.jpg', 'url' => 'http://www.example.test:8080/files/a.jpg']);
+
+        self::assertSame($expected, $this->makeSeo('record', record: $record, htmlExtension: $html)->image());
+    }
+
+    public function testAPathWithoutASlashIsNotGluedToTheHost(): void
+    {
+        $seo = $this->makeSeo('record', record: $this->record(['image' => 'files/a.jpg']));
+
+        self::assertSame('http://localhost/files/a.jpg', $seo->image());
+    }
 }

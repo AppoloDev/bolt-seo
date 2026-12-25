@@ -287,16 +287,16 @@ class ConfigValueTypesTest extends SeoTestCase
     public static function firstImageProvider(): array
     {
         return [
-            'url' => [['url' => '/files/fish.jpg'], '/files/fish.jpg'],
-            'numeric url' => [['url' => 2024], '2024'],
-            'no url' => [['alt' => 'Fish and chips'], ''],
-            'url is not text' => [['url' => true], ''],
+            'path' => [['path' => '/files/fish.jpg'], 'http://localhost/files/fish.jpg'],
+            'numeric path' => [['path' => 2024], 'http://localhost/2024'],
+            'no path' => [['alt' => 'Fish and chips'], ''],
+            'path is not text' => [['path' => true], ''],
             'image is not a map' => ['/files/fish.jpg', ''],
         ];
     }
 
     /**
-     * The last fallback for the image. A missing url or one that is not text used
+     * The last fallback for the image. A missing path or one that is not text used
      * to be a TypeError.
      */
     #[DataProvider('firstImageProvider')]

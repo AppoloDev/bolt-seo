@@ -244,7 +244,10 @@ class Seo
         if ($this->record instanceof Content && $this->twig->hasExtension(ContentExtension::class)) {
             $image = $this->twig->getExtension(ContentExtension::class)->getImage($this->record, true);
 
-            return is_array($image) ? ConfigValue::string($image['url'] ?? null) ?? '' : '';
+            // Not its `url`: that has the scheme and the port of the request.
+            $path = is_array($image) ? ConfigValue::string($image['path'] ?? null) ?? '' : '';
+
+            return $path !== '' ? $this->absoluteUrl($path) : '';
         }
 
         return '';
@@ -297,7 +300,7 @@ class Seo
 
         $isCanonical = preg_match('~^https?://[^/?#]+~i', $this->boltCanonical() ?? '', $match) === 1;
 
-        return ($isCanonical ? $match[0] : $this->request->getSchemeAndHttpHost()) . $url;
+        return ($isCanonical ? $match[0] : $this->request->getSchemeAndHttpHost()) . (str_starts_with($url, '/') ? '' : '/') . $url;
     }
 
     public function metatags(): Markup
