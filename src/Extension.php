@@ -33,7 +33,8 @@ class Extension extends BaseExtension
             $this->getConfig(),
             $this->getBoltConfig(),
             $this->getRequest(),
-            $translator
+            $translator,
+            $this->getObjectManager()
         );
         $this->getTwig()->addGlobal('seo', $seo);
     }

@@ -145,6 +145,11 @@ On a content type listing, the title falls back to the name of the content
 type instead of the `default` title. On a taxonomy page it is "Overview for …",
 unless `override_default` sets one.
 
+Bolt also shows a page for a taxonomy term that doesn't exist, like
+`/tags/any-text`. Such a page gets the default title and `noindex, follow`, so that
+nobody can put a text of their own in search results under your domain. A term
+exists when it is an option in `taxonomy.yaml` or when a record has had it.
+
 In PHP, for example in your own Twig function, you don't create the `Seo` class
 yourself. The same object is available as the `seo` Twig global:
 
