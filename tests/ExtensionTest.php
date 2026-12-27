@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Appolo\BoltSeo\Tests;
 
 use Appolo\BoltSeo\Extension;
+use Appolo\BoltSeo\Tests\Bolt\TaxonomyDatabase;
 use Appolo\BoltSeo\Widget\SeoInjectorWidget;
 use Bolt\Configuration\Config;
 use Illuminate\Support\Collection;
@@ -20,6 +21,8 @@ use Twig\Loader\ArrayLoader;
 
 class ExtensionTest extends TestCase
 {
+    use TaxonomyDatabase;
+
     private string $projectDir;
 
     protected function setUp(): void
@@ -58,8 +61,24 @@ class ExtensionTest extends TestCase
 
     public function testThemesGetTheSeoObject(): void
     {
+        self::assertSame('<title>Fish &amp; chips</title> index, follow', $this->renderTheme(Request::create('/')));
+    }
+
+    /**
+     * The object can look up which taxonomy terms exist.
+     */
+    public function testAMadeUpTaxonomyPageIsNotIndexed(): void
+    {
+        $request = Request::create('/tags/buy-pills');
+        $request->attributes->add(['_route' => 'taxonomy', 'taxonomyslug' => 'tags', 'slug' => 'buy-pills']);
+
+        self::assertSame('<title>Fish &amp; chips</title> noindex, follow', $this->renderTheme($request));
+    }
+
+    private function renderTheme(Request $request): string
+    {
         $twig = new Environment(new ArrayLoader([
-            'theme' => '<title>{{ seo.title() }}</title>',
+            'theme' => '<title>{{ seo.title() }}</title> {{ seo.robots() }}',
         ]));
         $boltConfig = $this->createMock(Config::class);
         $boltConfig->method('get')->willReturnMap([['general/sitename', null, 'Fish & chips']]);
@@ -67,7 +86,7 @@ class ExtensionTest extends TestCase
         $container->set('translator', $this->createMock(TranslatorInterface::class));
 
         $extension = $this->createPartialMock(Extension::class, [
-            'addTwigNamespace', 'addWidget', 'getContainer', 'getTwig', 'getConfig', 'getBoltConfig', 'getRequest',
+            'addTwigNamespace', 'addWidget', 'getContainer', 'getTwig', 'getConfig', 'getBoltConfig', 'getRequest', 'getObjectManager',
         ]);
         $extension->expects(self::once())->method('addTwigNamespace')->with('seo');
         $extension->expects(self::once())->method('addWidget')->with(self::isInstanceOf(SeoInjectorWidget::class));
@@ -75,9 +94,10 @@ class ExtensionTest extends TestCase
         $extension->method('getTwig')->willReturn($twig);
         $extension->method('getConfig')->willReturn(new Collection());
         $extension->method('getBoltConfig')->willReturn($boltConfig);
-        $extension->method('getRequest')->willReturn(Request::create('/'));
+        $extension->method('getRequest')->willReturn($request);
+        $extension->method('getObjectManager')->willReturn($this->database());
         $extension->initialize();
 
-        self::assertSame('<title>Fish &amp; chips</title>', $twig->render('theme'));
+        return $twig->render('theme');
     }
 }
