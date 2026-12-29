@@ -121,5 +121,11 @@
         <target><![CDATA[Wordt gebruikt als de <tt>&lt;meta name="keywords"&gt;</tt> en verschijnt in <em>sommige</em> zoekmachines. Gebruik alleen door komma's gescheiden tags]]></target>
       </segment>
     </unit>
+    <unit id="UiJvRez" name="With site name">
+      <segment>
+        <source>With site name</source>
+        <target>Met sitenaam</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

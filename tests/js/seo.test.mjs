@@ -32,13 +32,22 @@ async function mount({
     titleValue = '',
     // A second field in the `fields.title` setting that has no input of its own.
     name = '',
+    postfix = ' | Site',
+    // The `maxlength` of the inputs. An input without a limit has none.
+    titleLimit = 60,
+    descriptionLimit = 158,
+    // A project can have its own, older copy of the template.
+    counts = true,
 } = {}) {
     const dom = new JSDOM(`<!doctype html><body>
         <textarea name="fields[title]"></textarea>
         <textarea name="fields[body]"></textarea>
         <input name="fields[slug]">
-        <input id="seofields-title">
-        <textarea id="seofields-description"></textarea>
+        <input id="seofields-title" ${titleLimit ? `maxlength="${titleLimit}"` : ''}>
+        <textarea id="seofields-description" ${descriptionLimit ? `maxlength="${descriptionLimit}"` : ''}></textarea>
+        ${counts ? `
+        <div id="seofields-title-count"><div class="seo_count_value"></div><div class="seo_count_full" hidden>With site name: <span></span></div></div>
+        <div id="seofields-description-count"><div class="seo_count_value"></div></div>` : ''}
         <textarea id="seofields-keywords"></textarea>
         <input id="seofields-canonical">
         <select id="seofields-robots"><option value=""></option><option value="noindex, follow">noindex, follow</option></select>
@@ -63,7 +72,7 @@ async function mount({
             title: {
                 fields: [{ input: 'fields[title]', text: titleValue }, { input: 'fields[name]', text: name }],
                 default: 'Site',
-                postfix: ' | Site',
+                postfix,
             },
             description: { fields: descriptionFields, default: 'Site description', length: descriptionLength },
             slug: { fields: [{ input: 'fields[slug]', text: 'record-slug' }], default: 'default-title' },
@@ -89,6 +98,18 @@ async function mount({
             title: () => document.querySelector('.seo_snippet .title').textContent,
             description: () => document.querySelector('.seo_snippet .description').textContent,
             url: () => document.querySelector('.seo_snippet span.url').textContent,
+        },
+        // The number of characters under an input, and the class that gives it a color.
+        count(key) {
+            const value = document.querySelector(`#seofields-${key}-count .seo_count_value`);
+
+            return [value.textContent, value.className.replace('seo_count_value', '').trim()];
+        },
+        // The length with the site name, or null when it is not shown.
+        fullCount() {
+            const full = document.querySelector('.seo_count_full');
+
+            return full.hidden || full.style.visibility === 'hidden' ? null : full.textContent;
         },
         storedSeo: () => JSON.parse(document.querySelector('[name="fields[seo]"]').value),
         // A user typing, pasting or autofilling: the value changes and `input` fires.
@@ -353,6 +374,62 @@ for (const stored of ['null', '5', '"text"', '["title"]']) {
         assert.deepEqual(page.storedSeo(), { title: 'SEO title' });
     });
 }
+
+// --- number of characters -----------------------------------------------------------
+
+test('counts the characters of the stored title and description', async () => {
+    const page = await mount({ seo: { title: 'SEO title', description: 'SEO description' } });
+
+    assert.deepEqual(page.count('title'), ['9 / 60', '']);
+    assert.deepEqual(page.count('description'), ['15 / 158', '']);
+    assert.equal(page.fullCount(), 'With site name: 16');
+});
+
+test('counts nothing for empty inputs, also when the record has its own texts', async () => {
+    const page = await mount({ titleValue: 'Record title', descriptionValue: 'Record text' });
+
+    assert.deepEqual(page.count('title'), ['0 / 60', '']);
+    assert.deepEqual(page.count('description'), ['0 / 158', '']);
+    assert.equal(page.fullCount(), null);
+});
+
+for (const [key, limit] of [['title', 60], ['description', 158]]) {
+    test(`counts while typing the ${key}, and warns near the limit`, async () => {
+        const page = await mount();
+        const near = Math.ceil(limit * 0.9);
+
+        for (const [length, state] of [[1, ''], [near - 1, ''], [near, 'is-near'], [limit, 'is-near'], [limit + 1, 'is-over'], [0, '']]) {
+            page.type(`#seofields-${key}`, 'x'.repeat(length));
+
+            assert.deepEqual(page.count(key), [`${length} / ${limit}`, state]);
+        }
+    });
+}
+
+test('counts without a limit', async () => {
+    const page = await mount({ titleLimit: 0, descriptionLimit: 0 });
+
+    page.type('#seofields-title', 'x'.repeat(500));
+    page.type('#seofields-description', 'x'.repeat(500));
+
+    assert.deepEqual(page.count('title'), ['500', '']);
+    assert.deepEqual(page.count('description'), ['500', '']);
+});
+
+test('shows no length with the site name when nothing is added to the title', async () => {
+    const page = await mount({ postfix: '', seo: { title: 'SEO title' } });
+
+    assert.equal(page.fullCount(), null);
+});
+
+test('works with a template that has no counts', async () => {
+    const page = await mount({ counts: false });
+
+    page.type('#seofields-title', 'SEO title');
+
+    assert.equal(page.preview.title(), 'SEO title | Site');
+    assert.equal(page.storedSeo().title, 'SEO title');
+});
 
 // --- known bugs ------------------------------------------------------------------
 

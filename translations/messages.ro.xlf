@@ -121,5 +121,11 @@
         <target><![CDATA[Va fi folosit ca <tt>&lt;meta name="keywords"&gt;</tt> și va apărea în <em>unele</em> motoare de căutare. Folosiți doar etichete separate prin virgulă]]></target>
       </segment>
     </unit>
+    <unit id="UiJvRez" name="With site name">
+      <segment>
+        <source>With site name</source>
+        <target>Cu numele site-ului</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

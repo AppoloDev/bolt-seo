@@ -121,5 +121,11 @@
         <target><![CDATA[Bude použité ako <tt>&lt;meta name="keywords"&gt;</tt> a zobrazí sa v <em>niektorých</em> vyhľadávačoch. Používajte iba značky oddelené čiarkami]]></target>
       </segment>
     </unit>
+    <unit id="UiJvRez" name="With site name">
+      <segment>
+        <source>With site name</source>
+        <target>S názvom webu</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

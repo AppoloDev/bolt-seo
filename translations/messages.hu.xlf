@@ -121,5 +121,11 @@
         <target><![CDATA[A <tt>&lt;meta name="keywords"&gt;</tt> elemként lesz felhasználva, és megjelenik <em>néhány</em> keresőmotorban. Csak vesszővel elválasztott címkéket használjon]]></target>
       </segment>
     </unit>
+    <unit id="UiJvRez" name="With site name">
+      <segment>
+        <source>With site name</source>
+        <target>A webhely nevével</target>
+      </segment>
+    </unit>
   </file>
 </xliff>
