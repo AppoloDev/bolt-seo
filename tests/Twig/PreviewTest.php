@@ -99,6 +99,24 @@ class PreviewTest extends SeoTestCase
     }
 
     /**
+     * Bolt keeps the data of a removed field, but the form has no input for it.
+     */
+    public function testAFieldThatTheContentTypeNoLongerHasIsLeftOut(): void
+    {
+        $record = $this->record(['title' => 'Old title', 'name' => 'Name', 'teaser' => 'Old teaser', 'body' => 'Body']);
+        $record->method('getDefinition')->willReturn($this->definition([
+            'fields' => new Collection(['name' => null, 'body' => null]),
+        ]));
+
+        $preview = $this->extension([], 'My Site')->seoPreview($record);
+        $seo = $this->makeSeo('record', record: $record);
+
+        self::assertSame([['input' => 'fields[name]', 'text' => 'Name']], $preview['title']['fields']);
+        self::assertSame([['input' => 'fields[body]', 'text' => 'Body']], $preview['description']['fields']);
+        self::assertSame([$seo->title(), $seo->description()], $this->shown($record, [], 'My Site'));
+    }
+
+    /**
      * What seo.js shows for this data while the SEO inputs are empty.
      *
      * @param array<string, mixed> $config

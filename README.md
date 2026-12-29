@@ -124,7 +124,9 @@ Each value comes from the first of these that is set:
   2. the record's SEO field, for every value except `image`, which the SEO field
      doesn't store;
   3. the record's own fields, as configured under `fields`, but only for
-     `title`, `description` and `image`. The first field that isn't empty is used;
+     `title`, `description` and `image`. The first field that isn't empty is used.
+     A field that was removed from the content type, or renamed, is skipped, although
+     Bolt keeps its data in the database;
   4. the `default` values in `appolo-boltseo.yaml`.
 
 If none of them is set, the title falls back to Bolt's `sitename` and the
