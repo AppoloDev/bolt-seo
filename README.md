@@ -211,7 +211,9 @@ title and description fall back to, are read the same way, and a
 `title_postfix` that isn't text, like `true`, means no postfix.
 
 `title_length` and `description_length` limit the inputs in the editor, and the
-page shortens a longer description. `0` means no limit.
+page shortens a longer description. `0` means no limit. The editor shows how many
+characters are used, and for the title also the length with the site name, which the
+limit doesn't include.
 
 The meta keywords field in the editor is disabled by default. To enable it, set
 `keywords_length` to a value above 0, for example `255`.

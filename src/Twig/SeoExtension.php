@@ -94,6 +94,7 @@ class SeoExtension extends AbstractExtension
                 'fields' => $this->previewFields($content, 'title'),
                 'default' => $defaults->title($listing),
                 'postfix' => $defaults->titlePostfix(),
+                'postfixName' => $defaults->titlePostfixName(),
             ],
             'description' => [
                 'fields' => $this->previewFields($content, 'description'),

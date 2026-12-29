@@ -64,13 +64,7 @@ final readonly class SiteDefaults
      */
     public function titlePostfix(): string
     {
-        $postfix = $this->config->get('title_postfix');
-        if ($postfix === false) {
-            return '';
-        }
-
-        // A postfix that is not text, like `true`, means no postfix.
-        $postfix = PlainText::fromHtml($postfix === '' ? $this->boltText('general/sitename') : ConfigValue::string($postfix) ?? '');
+        $postfix = $this->titlePostfixName();
         if ($postfix === '') {
             return '';
         }
@@ -80,6 +74,18 @@ final readonly class SiteDefaults
         $separator = PlainText::fromHtml($separator === '' ? '|' : ConfigValue::string($separator) ?? '');
 
         return $separator === '' ? " {$postfix}" : " {$separator} {$postfix}";
+    }
+
+    /**
+     * The same without the separator: `Acme`. It is the name of the site, unless `title_postfix`
+     * sets another text.
+     */
+    public function titlePostfixName(): string
+    {
+        $postfix = $this->config->get('title_postfix');
+
+        // A postfix that is not text, like `true` or `false`, means no postfix.
+        return PlainText::fromHtml($postfix === '' ? $this->boltText('general/sitename') : ConfigValue::string($postfix) ?? '');
     }
 
     /**

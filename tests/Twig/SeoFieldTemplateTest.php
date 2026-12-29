@@ -80,6 +80,23 @@ class SeoFieldTemplateTest extends TestCase
         self::assertSame(['title', 'description', 'keywords', 'robots', 'canonical', 'og'], $matches[1]);
     }
 
+    /**
+     * seo.js looks these elements up, and a screen reader reads them with the input.
+     */
+    public function testTheTitleAndTheDescriptionHaveACount(): void
+    {
+        $template = $this->createTwig()->load('seo.html.twig');
+
+        foreach (['title', 'description'] as $key) {
+            $html = $template->renderBlock('seo_' . $key, ['name' => 'fields[seo]']);
+
+            self::assertStringContainsString('aria-describedby="seofields-' . $key . '-count"', $html);
+            self::assertStringContainsString('<div id="seofields-' . $key . '-count" class="seo_count">', $html);
+            self::assertStringContainsString('class="seo_count_value"', $html);
+            self::assertSame($key === 'title' ? 1 : 0, mb_substr_count($html, 'class="seo_count_full" hidden'));
+        }
+    }
+
     public function testSnippetUrlUsesTheContentTypeRecordRoute(): void
     {
         $html = $this->renderSnippet('content_seo', 'en');

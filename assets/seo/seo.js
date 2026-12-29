@@ -71,6 +71,39 @@ class SeoSnippet {
 
         this.targetElements.url.textContent = this.container.dataset.baseUrl
             .replace('REPLACE', () => this.contentText(slug) || slug.default);
+
+        this.renderCount('title');
+        this.renderCount('description');
+    }
+
+    // How much of the limit is used, counted like the browser counts for `maxlength`. A project's
+    // own copy of the template can lack the element.
+    renderCount(key) {
+        const count = document.querySelector(`#seofields-${key}-count`);
+        if (!count) {
+            return;
+        }
+
+        const input = this.seoFieldsInputs[key];
+        const { length } = input.value;
+        // -1 when the input has no limit.
+        const limit = input.maxLength;
+
+        const value = count.querySelector('.seo_count_value');
+        value.textContent = limit > 0 ? `${length} / ${limit}` : length;
+        value.classList.toggle('is-near', limit > 0 && length >= limit * 0.9 && length <= limit);
+        // Stored before the limit was lowered, or by an import.
+        value.classList.toggle('is-over', limit > 0 && length > limit);
+
+        // The limit does not include what the page adds to the title.
+        const full = count.querySelector('.seo_count_full');
+        if (full) {
+            full.hidden = this.preview.title.postfix === '';
+            full.title = this.preview.title.postfixName;
+            // Keeps its place, so that the form doesn't move at the first character.
+            full.style.visibility = this.plainText(input.value) === '' ? 'hidden' : 'visible';
+            full.querySelector('span').textContent = this.targetElements.title.textContent.length;
+        }
     }
 
     // The first of the record's fields that has a text. A field without an input in the form

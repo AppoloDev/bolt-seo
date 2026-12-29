@@ -121,5 +121,11 @@
         <target><![CDATA[Será usado como <tt>&lt;meta name="keywords"&gt;</tt> e aparecerá em <em>alguns</em> motores de busca. Use apenas etiquetas separadas por vírgulas]]></target>
       </segment>
     </unit>
+    <unit id="UiJvRez" name="With site name">
+      <segment>
+        <source>With site name</source>
+        <target>Com o nome do site</target>
+      </segment>
+    </unit>
   </file>
 </xliff>

@@ -55,12 +55,18 @@
 
                 type="text"
                 value="{{ seovalues.title|default('')|trim }}"
+                aria-describedby="seofields-title-count"
             />
         </div>
 
-        <div id="field-{{ name }}-title_postfix" class="form--helper">
+        <div id="field-{{ name }}-title_postfix" class="form--helper seo_helper">
             <p>{{ __("Will be used as the <tt>&lt;title&gt;</tt> and in search engines") }}.
                 {% if title_length > 0 %}{{ __("Limit the length to %number% characters", {'%number%': title_length}) }}.{% endif %}</p>
+            {# seo.js fills in the numbers. #}
+            <div id="seofields-title-count" class="seo_count">
+                <div class="seo_count_value"></div>
+                <div class="seo_count_full" hidden>{{ __("With site name") }}: <span></span></div>
+            </div>
         </div>
     </div>
 {% endblock %}
@@ -81,12 +87,16 @@
                 {% if description_length > 0 %}maxlength="{{ description_length }}"{% endif %}
 
                 style="height: 80px;"
+                aria-describedby="seofields-description-count"
             >{{- seovalues.description|default('')|trim -}}</textarea>
         </div>
 
-        <div id="field-{{ name }}-description_postfix" class="form--helper">
+        <div id="field-{{ name }}-description_postfix" class="form--helper seo_helper">
             <p>{{ __('Will be used as the <tt>&lt;meta name="description"&gt;</tt>, and will show up in search engines') }}.
                 {% if description_length > 0 %}{{ __("Limit the length to %number% characters", {'%number%': description_length}) }}.{% endif %}</p>
+            <div id="seofields-description-count" class="seo_count">
+                <div class="seo_count_value"></div>
+            </div>
         </div>
     </div>
 {% endblock %}

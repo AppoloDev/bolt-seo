@@ -12,6 +12,7 @@ use Bolt\Entity\Content;
 use Bolt\Extension\ExtensionRegistry;
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -64,6 +65,21 @@ class PreviewTest extends SeoTestCase
 
         self::assertSame($seo->title(), $title);
         self::assertSame($seo->description(), $description);
+    }
+
+    /**
+     * The editor shows it as the tooltip of the length with the site name.
+     */
+    #[TestWith([['title_postfix' => '', 'title_separator' => '-'], 'Fish & Co', ' - Fish & Co'])]
+    #[TestWith([['title_postfix' => 'Acme | Shop'], 'Acme | Shop', ' | Acme | Shop'])]
+    #[TestWith([['title_postfix' => false], '', ''])]
+    #[TestWith([['title_postfix' => true], '', ''])]
+    public function testTheNameInThePostfixHasNoSeparator(array $config, string $name, string $postfix): void
+    {
+        $title = $this->extension($config, 'Fish &amp; <b>Co</b>')->seoPreview($this->record())['title'];
+
+        self::assertSame($name, $title['postfixName']);
+        self::assertSame($postfix, $title['postfix']);
     }
 
     /**

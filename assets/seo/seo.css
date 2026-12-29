@@ -54,3 +54,36 @@
     color: var(--bs-body-color);
     font-style: normal;
 }
+
+/* The help text of an input, with the number of characters on the right. */
+.form--helper.seo_helper {
+    display: flex;
+    gap: 1.5rem;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+}
+
+.seo_helper p {
+    margin-bottom: 0;
+}
+
+.seo_count {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+/* Its tooltip has the name of the site. */
+.seo_count_full {
+    cursor: help;
+}
+
+.seo_count .is-near {
+    color: #8a5300;
+    font-weight: 600;
+}
+
+.seo_count .is-over {
+    color: #b02a37;
+    font-weight: 600;
+}
