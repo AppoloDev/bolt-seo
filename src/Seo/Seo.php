@@ -7,8 +7,10 @@ namespace Appolo\BoltSeo\Seo;
 use Bolt\Configuration\Config;
 use Bolt\Configuration\Content\ContentType;
 use Bolt\Entity\Content;
+use Bolt\Entity\Taxonomy;
 use Bolt\Twig\ContentExtension;
 use Bolt\Twig\HtmlExtension;
+use Doctrine\ORM\EntityManagerInterface;
 use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -43,15 +45,19 @@ class Seo
     /** @var array<string, string> the record's fields as plain text, by name */
     private array $fieldTexts = [];
 
+    private ?bool $isUnknownTerm = null;
+
     /**
      * @param Collection<string, mixed> $config
+     * @param EntityManagerInterface|null $entityManager without it, every taxonomy term is taken for a real one
      */
     public function __construct(
         private readonly Environment $twig,
         private readonly Collection $config,
         private readonly Config $boltConfig,
         private readonly Request $request,
-        private readonly TranslatorInterface $translator
+        private readonly TranslatorInterface $translator,
+        private readonly ?EntityManagerInterface $entityManager = null
     ) {
         // `templates.meta` must be a template name; anything else keeps the default.
         $templateMetas = ConfigValue::string(ConfigValue::array($this->config->get('templates'))['meta'] ?? null);
@@ -120,7 +126,7 @@ class Seo
 
         $title = PlainText::fromHtml($this->overrideValue('title'));
 
-        if ($title === '' && $this->baseRoute === 'taxonomy') {
+        if ($title === '' && $this->baseRoute === 'taxonomy' && ! $this->isUnknownTerm()) {
             $title = PlainText::fromHtml($this->translator->trans('general.phrase.overview-for', [
                 '%slug%' => $this->request->attributes->get('slug'),
             ]));
@@ -214,6 +220,12 @@ class Seo
         }
 
         $robots = $this->defaults->value('robots');
+        // Whoever links to a search page chooses the text on it, like that of a made-up term. A
+        // default that already keeps pages out of search engines stays as it is.
+        if (($this->baseRoute === 'search' || $this->isUnknownTerm()) && preg_match('/\b(?:noindex|none)\b/i', $robots) !== 1) {
+            return 'noindex, follow';
+        }
+
         if ($robots !== '') {
             return PlainText::fromHtml($robots);
         }
@@ -301,6 +313,45 @@ class Seo
         $isCanonical = preg_match('~^https?://[^/?#]+~i', $this->boltCanonical() ?? '', $match) === 1;
 
         return ($isCanonical ? $match[0] : $this->request->getSchemeAndHttpHost()) . (str_starts_with($url, '/') ? '' : '/') . $url;
+    }
+
+    /**
+     * Whether this is the page of a taxonomy term that nobody made. Bolt answers any slug in such a
+     * URL with an empty listing instead of a 404, so its text comes from the visitor: it must not
+     * become the title of a page that search engines may index.
+     */
+    private function isUnknownTerm(): bool
+    {
+        return $this->isUnknownTerm ??= $this->baseRoute === 'taxonomy' && ! $this->termExists();
+    }
+
+    /**
+     * A term is an option in taxonomy.yaml, or one that an editor gave to a record, like a tag.
+     */
+    private function termExists(): bool
+    {
+        $type = $this->request->attributes->get('taxonomyslug');
+        $slug = $this->request->attributes->get('slug');
+        if ($this->entityManager === null || ! is_string($type) || ! is_string($slug)) {
+            return true;
+        }
+
+        // The URL can have the singular slug. Bolt stores the plural one.
+        $taxonomy = $this->boltConfig->getTaxonomy($type);
+        $options = $taxonomy?->get('options');
+        if ($options instanceof Collection && $options->has($slug)) {
+            return true;
+        }
+
+        // A plain query: counting with the entity's repository takes several times as long.
+        return $this->entityManager->getConnection()->createQueryBuilder()
+            ->select('1')
+            ->from($this->entityManager->getClassMetadata(Taxonomy::class)->getTableName())
+            ->where('type = :type', 'slug = :slug')
+            ->setParameter('type', ConfigValue::string($taxonomy?->get('slug')) ?? $type)
+            ->setParameter('slug', $slug)
+            ->setMaxResults(1)
+            ->fetchOne() !== false;
     }
 
     public function metatags(): Markup

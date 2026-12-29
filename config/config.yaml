@@ -40,6 +40,9 @@ default:
     # - `noindex, follow` - Don't index this page, but follow the links on this page.
     # - `index, nofollow` - Index this page, but don't follow the links on this page.
     # - `noindex, nofollow` - Don't index this page, and don't follow the links on this page.
+    # The search page and the pages of taxonomy terms that don't exist get `noindex, follow`, unless
+    # the value here already has `noindex` or `none`. For the search page, `override_default` with
+    # the key `search` sets another value.
     # @see: https://developers.google.com/webmasters/control-crawl-index/docs/robots_meta_tag
     robots: "index, follow"
     #image: "" Set absolute URL

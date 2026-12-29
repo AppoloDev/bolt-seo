@@ -11,6 +11,7 @@ use Bolt\Entity\Content;
 use Bolt\Entity\Field;
 use Bolt\Twig\ContentExtension;
 use Bolt\Twig\HtmlExtension;
+use Doctrine\ORM\EntityManagerInterface;
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -69,6 +70,8 @@ abstract class SeoTestCase extends TestCase
         ?Environment $twig = null,
         bool $mergeDefaults = true,
         ?HtmlExtension $htmlExtension = null,
+        ?Config $boltConfig = null,
+        ?EntityManagerInterface $entityManager = null,
     ): Seo {
         if ($mergeDefaults) {
             $config = array_merge($this->defaultConfig(), $config);
@@ -97,9 +100,10 @@ abstract class SeoTestCase extends TestCase
         return new Seo(
             $twig,
             new Collection($config),
-            $this->boltConfig($siteName, $payoff, $contentType),
+            $boltConfig ?? $this->boltConfig($siteName, $payoff, $contentType),
             $request,
             $translator ?? $this->createMock(TranslatorInterface::class),
+            $entityManager,
         );
     }
 
