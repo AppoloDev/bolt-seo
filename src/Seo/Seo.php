@@ -220,8 +220,9 @@ class Seo
         }
 
         $robots = $this->defaults->value('robots');
-        // A default that already keeps pages out of search engines stays as it is.
-        if ($this->isUnknownTerm() && preg_match('/\b(?:noindex|none)\b/i', $robots) !== 1) {
+        // Whoever links to a search page chooses the text on it, like that of a made-up term. A
+        // default that already keeps pages out of search engines stays as it is.
+        if (($this->baseRoute === 'search' || $this->isUnknownTerm()) && preg_match('/\b(?:noindex|none)\b/i', $robots) !== 1) {
             return 'noindex, follow';
         }
 

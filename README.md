@@ -150,6 +150,21 @@ Bolt also shows a page for a taxonomy term that doesn't exist, like
 nobody can put a text of their own in search results under your domain. A term
 exists when it is an option in `taxonomy.yaml` or when a record has had it.
 
+The search page, `/search`, gets `noindex, follow` too, because it shows whatever text
+is in its URL. A `default` value for robots that contains `noindex` or `none` is used
+as it is. To let search engines index the search page anyway, set this in
+`appolo-boltseo.yaml`:
+
+```yaml
+override_default:
+    search:
+        robots: 'index, follow'
+```
+
+If crawlers put too much load on the search page, you can block it in `robots.txt`
+instead. Search engines then no longer see the robots tag, so the URL alone can still
+be listed.
+
 In PHP, for example in your own Twig function, you don't create the `Seo` class
 yourself. The same object is available as the `seo` Twig global:
 
