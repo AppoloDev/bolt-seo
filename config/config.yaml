@@ -23,7 +23,7 @@ keywords_length: 0 #255
 # works: `title: headline`.
 fields:
     slug: ['slug']
-    title: ['title', 'name']
+    title: ['title', 'name', 'heading']
     description: ['introduction', 'teaser', 'description', 'body']
     image: ['image']
 

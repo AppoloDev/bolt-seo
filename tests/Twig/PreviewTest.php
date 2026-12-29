@@ -12,6 +12,8 @@ use Bolt\Entity\Content;
 use Bolt\Extension\ExtensionRegistry;
 use Illuminate\Support\Collection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\Yaml\Yaml;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -64,6 +66,27 @@ class PreviewTest extends SeoTestCase
 
         self::assertSame($seo->title(), $title);
         self::assertSame($seo->description(), $description);
+    }
+
+    /**
+     * The Pages of the content types in bolt/core have a `heading` instead of a `title`.
+     *
+     * @param array<string, string> $fields
+     */
+    #[TestWith([['heading' => 'About us', 'subheading' => 'Since 1999'], 'About us | My Site'])]
+    #[TestWith([['title' => '', 'name' => '', 'heading' => 'About us'], 'About us | My Site'])]
+    #[TestWith([['title' => 'Title', 'heading' => 'About us'], 'Title | My Site'])]
+    #[TestWith([['name' => 'Name', 'heading' => 'About us'], 'Name | My Site'])]
+    #[TestWith([['heading' => ''], 'My Site'])]
+    #[TestWith([['subheading' => 'Since 1999'], 'My Site'])]
+    public function testTheDefaultConfigurationFindsTheTitleOfARecord(array $fields, string $expected): void
+    {
+        /** @var array<string, mixed> $config */
+        $config = Yaml::parseFile(\dirname(__DIR__, 2) . '/config/config.yaml');
+        $record = $this->record($fields);
+
+        self::assertSame($expected, $this->makeSeo('record', $config, record: $record)->title());
+        self::assertSame($expected, $this->shown($record, $config, 'My Site')[0]);
     }
 
     /**

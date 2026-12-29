@@ -196,7 +196,7 @@ file, including:
 
   - the title separator and postfix, and the maximum lengths of the fields;
   - which of your content type fields are used as a fallback for the title,
-    description and image;
+    description and image. By default the title comes from `title`, `name` or `heading`;
   - the `default` values, used when a record doesn't set its own. The editor shows
     the default `ogtype` as the placeholder of the Open Graph Type field;
   - `override_default`, to set values per route or content type listing, with
@@ -215,6 +215,14 @@ page shortens a longer description. `0` means no limit.
 
 The meta keywords field in the editor is disabled by default. To enable it, set
 `keywords_length` to a value above 0, for example `255`.
+
+If a content type keeps its title in another field, add that field to `fields`. Without
+it, all records that have no SEO title of their own show only the site name:
+
+```yaml
+fields:
+    title: ['title', 'name', 'heading', 'headline']
+```
 
 Bolt never updates this copy, also not when you update the extension. To see
 options added in newer versions, compare your copy with
