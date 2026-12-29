@@ -114,7 +114,7 @@ class SeoExtension extends AbstractExtension
     {
         $fields = [];
         foreach (ConfigValue::fieldNames($this->getExtensionConfig()->get('fields'), $key) as $name) {
-            if ($content->hasField($name) || ContentField::isDefined($content, $name)) {
+            if (ContentField::exists($content, $name)) {
                 $fields[] = [
                     'input' => "fields[{$name}]",
                     'text' => ContentField::text($content, $name),
