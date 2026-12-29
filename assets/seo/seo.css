@@ -73,6 +73,11 @@
     text-align: right;
 }
 
+/* Its tooltip has the name of the site. */
+.seo_count_full {
+    cursor: help;
+}
+
 .seo_count .is-near {
     color: #8a5300;
     font-weight: 600;

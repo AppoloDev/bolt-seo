@@ -73,6 +73,7 @@ async function mount({
                 fields: [{ input: 'fields[title]', text: titleValue }, { input: 'fields[name]', text: name }],
                 default: 'Site',
                 postfix,
+                postfixName: 'Site',
             },
             description: { fields: descriptionFields, default: 'Site description', length: descriptionLength },
             slug: { fields: [{ input: 'fields[slug]', text: 'record-slug' }], default: 'default-title' },
@@ -383,6 +384,12 @@ test('counts the characters of the stored title and description', async () => {
     assert.deepEqual(page.count('title'), ['9 / 60', '']);
     assert.deepEqual(page.count('description'), ['15 / 158', '']);
     assert.equal(page.fullCount(), 'With site name: 16');
+});
+
+test('shows the name of the site when hovering over the length with it', async () => {
+    const page = await mount({ seo: { title: 'SEO title' } });
+
+    assert.equal(page.document.querySelector('.seo_count_full').title, 'Site');
 });
 
 test('counts nothing for empty inputs, also when the record has its own texts', async () => {

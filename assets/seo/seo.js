@@ -99,6 +99,7 @@ class SeoSnippet {
         const full = count.querySelector('.seo_count_full');
         if (full) {
             full.hidden = this.preview.title.postfix === '';
+            full.title = this.preview.title.postfixName;
             // Keeps its place, so that the form doesn't move at the first character.
             full.style.visibility = this.plainText(input.value) === '' ? 'hidden' : 'visible';
             full.querySelector('span').textContent = this.targetElements.title.textContent.length;
