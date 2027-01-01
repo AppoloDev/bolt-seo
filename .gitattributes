@@ -4,6 +4,7 @@
 /.gitattributes        export-ignore
 /.github               export-ignore
 /.gitignore            export-ignore
+/.npmrc                export-ignore
 /Makefile              export-ignore
 /bin                   export-ignore
 /composer.lock         export-ignore
